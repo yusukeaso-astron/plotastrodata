@@ -646,7 +646,6 @@ class EmceeCorner():
         return {'evidence': self.evidence, 'error': _normalize_float(error)}
 
 
-
 def _gaussian_shape(value: RealSequence, name: str) -> np.ndarray:
     """Validate a single FWHM/angle triple without narrowing precision."""
     if not isinstance(value, (list, tuple, np.ndarray)):

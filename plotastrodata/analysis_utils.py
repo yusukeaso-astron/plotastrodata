@@ -230,17 +230,20 @@ class _Fit2DResult(TypedDict):
     residual: np.ndarray
 
 
-class _GaussFit2DResult(TypedDict):
+class _GaussianDeconvolutionResult(TypedDict):
+    deconvolved: tuple[float | np.longdouble,
+                       float | np.longdouble,
+                       float | np.longdouble] | None
+    deconvolution_status: Literal['success', 'unresolved',
+                                  'missing_beam', 'unsupported_pv']
+
+
+class _GaussFit2DResult(_GaussianDeconvolutionResult):
     popt: np.ndarray
     perr: np.ndarray
     model: np.ndarray
     residual: np.ndarray
     center: str | None
-    deconvolved: tuple[float | np.longdouble,
-                       float | np.longdouble,
-                       float | np.longdouble] | None
-    deconvolution_status: Literal['success', 'unresolved',
-                                 'missing_beam', 'unsupported_pv']
 
 
 @dataclass
@@ -694,6 +697,34 @@ class AstroData():
         return estimate_ranges(self.data, self.x, self.y, self.sigma,
                                v=v, beam=self.beam, pbcor=pbcor)
 
+    def _validate_deconvolution_beam(self) -> None:
+        """Reject invalid spatial beam metadata before running the fit."""
+        if not self.pv:
+            if (not isinstance(self.beam, (list, tuple, np.ndarray))
+                    or np.shape(self.beam) != (3,)):
+                raise ValueError('Deconvolution requires a three-entry beam.')
+            if all(v is not None for v in self.beam):
+                if (not all(_is_finite_real_scalar(v) for v in self.beam)
+                        or any(v < 0 for v in self.beam[:2])):
+                    raise ValueError('Deconvolution requires finite beam values'
+                                     + ' and nonnegative widths.')
+
+    def _deconvolve_gaussian_fit(self, shape: np.ndarray
+                                 ) -> _GaussianDeconvolutionResult:
+        """Describe intrinsic shape availability without changing the fit."""
+        if self.pv:
+            return {'deconvolved': None,
+                    'deconvolution_status': 'unsupported_pv'}
+        if any(v is None for v in self.beam):
+            return {'deconvolved': None,
+                    'deconvolution_status': 'missing_beam'}
+        try:
+            intrinsic = gaussian_deconvolve(shape, self.beam)
+        except ValueError:
+            return {'deconvolved': None,
+                    'deconvolution_status': 'unresolved'}
+        return {'deconvolved': intrinsic, 'deconvolution_status': 'success'}
+
     @_need_multipixels
     def gaussfit2d(self, chan: int | np.integer | None = None,
                    *, progressbar: bool = False) -> _GaussFit2DResult:
@@ -731,15 +762,7 @@ class AstroData():
             beam is used directly after swapxy; display flips need no angle
             correction. Invalid complete beam metadata raises ValueError.
         """
-        if not self.pv:
-            if (not isinstance(self.beam, (list, tuple, np.ndarray))
-                    or np.shape(self.beam) != (3,)):
-                raise ValueError('Deconvolution requires a three-entry beam.')
-            if all(v is not None for v in self.beam):
-                if (not all(_is_finite_real_scalar(v) for v in self.beam)
-                        or any(v < 0 for v in self.beam[:2])):
-                    raise ValueError('Deconvolution requires finite beam values'
-                                     + ' and nonnegative widths.')
+        self._validate_deconvolution_beam()
         z = self._fit_image(chan)
         if z.shape != (len(self.y), len(self.x)):
             raise ValueError('Selected image shape must match the x/y grids.')
@@ -763,23 +786,10 @@ class AstroData():
                                  coordorg=self.center)
         else:
             newcenter = None
-        result: _GaussFit2DResult = {
-            'popt': popt, 'perr': perr, 'model': model,
-            'residual': residual, 'center': newcenter,
-            'deconvolved': None, 'deconvolution_status': 'missing_beam'}
-        if self.pv:
-            result['deconvolution_status'] = 'unsupported_pv'
-        elif any(v is None for v in self.beam):
-            result['deconvolution_status'] = 'missing_beam'
-        else:
-            try:
-                result['deconvolved'] = gaussian_deconvolve(
-                    popt[3:6], self.beam)
-            except ValueError:
-                result['deconvolution_status'] = 'unresolved'
-            else:
-                result['deconvolution_status'] = 'success'
-        return result
+        return {'popt': popt, 'perr': perr, 'model': model,
+                'residual': residual, 'center': newcenter,
+                **self._deconvolve_gaussian_fit(popt[3:6])}
+
 
     def histogram(self, **kwargs: Any) -> tuple[np.ndarray, np.ndarray]:
         """Output histogram of self.data using numpy.histogram. This
