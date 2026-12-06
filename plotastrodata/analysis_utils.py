@@ -790,7 +790,6 @@ class AstroData():
                 'residual': residual, 'center': newcenter,
                 **self._deconvolve_gaussian_fit(popt[3:6])}
 
-
     def histogram(self, **kwargs: Any) -> tuple[np.ndarray, np.ndarray]:
         """Output histogram of self.data using numpy.histogram. This
         method can take the arguments of numpy.histogram.
