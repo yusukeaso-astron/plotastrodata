@@ -4,7 +4,8 @@ import warnings
 from dataclasses import dataclass, field
 from functools import wraps
 from os import PathLike
-from typing import Any, Callable, Literal, ParamSpec, TypedDict, TypeVar
+from typing import (Any, Callable, Literal,
+                    ParamSpec, TypedDict, TypeVar)
 
 import numpy as np
 from astropy.io.fits import Header
@@ -33,7 +34,7 @@ from plotastrodata._validation_utils import (
 from plotastrodata.coord_utils import _getframe, coord2xy, rel2abs, xy2coord
 from plotastrodata.fits_utils import FitsData, Jy2K, data2fits
 from plotastrodata.fitting_utils import (
-    EmceeCorner, gaussfit1d, gaussfit2d, gaussian2d
+    EmceeCorner, gaussfit1d, gaussfit2d, gaussian2d, gaussian_deconvolve
 )
 from plotastrodata.matrix_utils import Mfac, Mrot, dot2d
 from plotastrodata.noise_utils import estimate_ranges, estimate_rms
@@ -235,6 +236,11 @@ class _GaussFit2DResult(TypedDict):
     model: np.ndarray
     residual: np.ndarray
     center: str | None
+    deconvolved: tuple[float | np.longdouble,
+                       float | np.longdouble,
+                       float | np.longdouble] | None
+    deconvolution_status: Literal['success', 'unresolved',
+                                 'missing_beam', 'unsupported_pv']
 
 
 @dataclass
@@ -708,8 +714,32 @@ class AstroData():
             the best 2D Gaussian array (model), the residual from the
             model (residual), and the coordinates of the best-fit center
             (center). The fitted spatial offsets are divided by dist before
-            conversion to sky coordinates.
+            conversion to sky coordinates. All these observed-fit outputs
+            retain their observed-fit meaning. Deconvolution is always
+            attempted for spatial images and cube channels using self.beam.
+            The deconvolved result is a (major FWHM, minor FWHM, PA) tuple
+            or None; deconvolution_status is success, unresolved (no Gaussian
+            solution), missing_beam (any beam entry is None), or unsupported_pv.
+            Successful zero-width limiting solutions are allowed. Scalars are
+            Python floats, preserving extended-precision NumPy floating
+            scalars. No intrinsic uncertainties or upper limits are computed;
+            perr remains the observed-fit uncertainty.
+
+        Notes:
+            The fit and self.beam must use the same length units and current
+            coordinate frame. PA is measured from +y toward +x. The processed
+            beam is used directly after swapxy; display flips need no angle
+            correction. Invalid complete beam metadata raises ValueError.
         """
+        if not self.pv:
+            if (not isinstance(self.beam, (list, tuple, np.ndarray))
+                    or np.shape(self.beam) != (3,)):
+                raise ValueError('Deconvolution requires a three-entry beam.')
+            if all(v is not None for v in self.beam):
+                if (not all(_is_finite_real_scalar(v) for v in self.beam)
+                        or any(v < 0 for v in self.beam[:2])):
+                    raise ValueError('Deconvolution requires finite beam values'
+                                     + ' and nonnegative widths.')
         z = self._fit_image(chan)
         if z.shape != (len(self.y), len(self.x)):
             raise ValueError('Selected image shape must match the x/y grids.')
@@ -733,9 +763,23 @@ class AstroData():
                                  coordorg=self.center)
         else:
             newcenter = None
-        return {'popt': popt, 'perr': perr,
-                'model': model, 'residual': residual,
-                'center': newcenter}
+        result: _GaussFit2DResult = {
+            'popt': popt, 'perr': perr, 'model': model,
+            'residual': residual, 'center': newcenter,
+            'deconvolved': None, 'deconvolution_status': 'missing_beam'}
+        if self.pv:
+            result['deconvolution_status'] = 'unsupported_pv'
+        elif any(v is None for v in self.beam):
+            result['deconvolution_status'] = 'missing_beam'
+        else:
+            try:
+                result['deconvolved'] = gaussian_deconvolve(
+                    popt[3:6], self.beam)
+            except ValueError:
+                result['deconvolution_status'] = 'unresolved'
+            else:
+                result['deconvolution_status'] = 'success'
+        return result
 
     def histogram(self, **kwargs: Any) -> tuple[np.ndarray, np.ndarray]:
         """Output histogram of self.data using numpy.histogram. This

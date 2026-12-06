@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
 
-from plotastrodata._type_utils import _normalize_float
+from plotastrodata._type_utils import RealSequence, _normalize_float
 from plotastrodata._validation_utils import _require_integer
 from plotastrodata.matrix_utils import Mrot, dot2d
 from plotastrodata.other_utils import close_figure
@@ -644,6 +644,126 @@ class EmceeCorner():
         error = evidence * results.logzerr[-1]
         self.evidence = _normalize_float(evidence)
         return {'evidence': self.evidence, 'error': _normalize_float(error)}
+
+
+
+def _gaussian_shape(value: RealSequence, name: str) -> np.ndarray:
+    """Validate a single FWHM/angle triple without narrowing precision."""
+    if not isinstance(value, (list, tuple, np.ndarray)):
+        raise TypeError(f'{name} must be a list, tuple, or array of three reals.')
+    if np.shape(value) != (3,):
+        raise ValueError(f'{name} must have shape (3,).')
+    if any(isinstance(v, (bool, np.bool_))
+           or not isinstance(v, (int, float, np.integer, np.floating))
+           for v in value):
+        raise TypeError(f'{name} entries must be real scalars,'
+                        ' excluding booleans.')
+    shape = np.asarray(value, dtype=np.result_type(*value, np.float64))
+    if not np.all(np.isfinite(shape)) or np.any(shape[:2] < 0):
+        raise ValueError(f'{name} requires finite values'
+                         ' and nonnegative widths.')
+    return shape
+
+
+def _combine_gaussians(first: RealSequence, second: RealSequence,
+                       subtract: bool
+                       ) -> tuple[float | np.longdouble,
+                                  float | np.longdouble,
+                                  float | np.longdouble]:
+    """Combine squared FWHM matrices through their trace and anisotropy."""
+    g1 = _gaussian_shape(first, 'observed' if subtract else 'gaussian1')
+    g2 = _gaussian_shape(second, 'kernel' if subtract else 'gaussian2')
+    dtype = np.result_type(g1.dtype, g2.dtype)
+    g1, g2 = g1.astype(dtype), g2.astype(dtype)
+    scale = max(*g1[:2], *g2[:2])
+    if scale == 0:
+        zero = _normalize_float(dtype.type(0), force_float=True)
+        return zero, zero, zero
+    # Scaling before squaring avoids overflow for large finite widths.
+    a, b = (g1[:2] / scale)**2
+    c, d = (g2[:2] / scale)**2
+    t, p = np.deg2rad(2 * (np.array([g1[2], g2[2]]) % 180))
+    sign = -1 if subtract else 1
+    trace = a + b + sign * (c + d)
+    real = (a - b) * np.cos(t) + sign * (c - d) * np.cos(p)
+    imag = (a - b) * np.sin(t) + sign * (c - d) * np.sin(p)
+    anisotropy = np.hypot(real, imag)
+    eigenvalues = np.array([(trace + anisotropy) / 2,
+                            (trace - anisotropy) / 2])
+    tolerance = 32 * np.finfo(dtype).eps * (a + b + c + d)
+    if np.any(eigenvalues < -tolerance):
+        raise ValueError('The kernel cannot be deconvolved'
+                         ' from the observed Gaussian.')
+    widths = np.sqrt(np.maximum(eigenvalues, 0)) * scale
+    angle = (dtype.type(0) if anisotropy <= tolerance else
+             (np.rad2deg(np.arctan2(imag, real)) / 2 + 90) % 180 - 90)
+    if not np.all(np.isfinite(widths)):
+        raise ValueError('The resulting Gaussian widths'
+                         ' exceed the numeric range.')
+    values = (*widths, angle)
+    return tuple(_normalize_float(v, force_float=True) for v in values)
+
+
+def gaussian_convolve(gaussian1: RealSequence, gaussian2: RealSequence
+                      ) -> tuple[float | np.longdouble,
+                                 float | np.longdouble,
+                                 float | np.longdouble]:
+    """Return the shape of the convolution of two centered Gaussians.
+
+    Args:
+        gaussian1: (major FWHM, minor FWHM, PA in degrees), as a list,
+            tuple, or one-dimensional array. Widths must be finite and
+            nonnegative; zero widths represent limiting Gaussian shapes.
+            Reversed major/minor widths are accepted: PA always describes
+            the first width. Boolean and non-real entries are rejected.
+        gaussian2: Another shape in the same length units and coordinate
+            frame. PA is measured from +y toward +x. Inputs already in a
+            swapped frame require no additional angle transformation;
+            display flips have no effect.
+
+    Returns:
+        tuple: (major FWHM, minor FWHM, PA), with major >= minor and
+        PA in [-90, 90). Circular results use PA=0, including shapes whose
+        anisotropy is within numerical tolerance. Scalars are Python floats,
+        except that extended-precision NumPy floating scalars are preserved.
+        Input arrays are never modified. Only shape is calculated, not
+        amplitude, flux, or centroid.
+
+    Raises:
+        TypeError: Inputs or their entries have unsupported types.
+        ValueError: Shapes, values, or the resulting numeric range are invalid.
+    """
+    return _combine_gaussians(gaussian1, gaussian2, subtract=False)
+
+
+def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
+                        ) -> tuple[float | np.longdouble,
+                                   float | np.longdouble,
+                                   float | np.longdouble]:
+    """Return the Gaussian shape that convolved with kernel gives observed.
+
+    Args:
+        observed: Observed (major FWHM, minor FWHM, PA in degrees).
+        kernel: Gaussian shape to remove, in the same units and frame.
+            Both inputs follow gaussian_convolve's validation and angle
+            conventions, including support for reversed widths and zeros.
+
+    Returns:
+        tuple: Intrinsic (major FWHM, minor FWHM, PA), ordered and normalized
+        as in gaussian_convolve. Ordinary scalars are Python floats;
+        extended-precision NumPy floating scalars are preserved. Zero widths
+        are allowed. Circular and all-zero results use PA=0. Small negative
+        squared widths within 32 machine epsilons of the summed input
+        squared-width scale are clipped to zero. Inputs are never modified.
+
+    Raises:
+        TypeError: Inputs or entries have unsupported types.
+        ValueError: Inputs are invalid, or covariance subtraction has a
+            negative eigenvalue beyond rounding tolerance, so no Gaussian
+            solution exists. This is analytic shape deconvolution, not image
+            deconvolution or a statistical upper limit for unresolved sources.
+    """
+    return _combine_gaussians(observed, kernel, subtract=True)
 
 
 def gaussian1d(x: np.ndarray | float | np.floating,

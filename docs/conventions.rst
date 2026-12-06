@@ -199,3 +199,24 @@ the factor. Integer input is promoted when needed for temperature conversion.
 For inverse real FFTs, supply the original x-axis sample count via ``nx`` when
 needed to distinguish odd and even lengths; the half-spectrum alone does not
 uniquely specify the original length. See the FFT API for individual signatures.
+
+Gaussian fit deconvolution
+--------------------------
+
+``AstroData.gaussfit2d()`` adds ``deconvolved`` (intrinsic
+major FWHM, minor FWHM, PA) and ``deconvolution_status`` to the result.
+The existing ``popt``, ``perr``, ``model``, ``residual``, and ``center`` still
+describe the observed fit. Deconvolution is attempted automatically.
+
+Status is ``success`` for a Gaussian solution (including zero-width limits),
+``unresolved`` when no Gaussian solution exists, ``missing_beam`` when any
+beam entry is None, or ``unsupported_pv`` for PV data. The intrinsic result
+is None unless successful. Invalid complete beam metadata raises ValueError.
+No deconvolved uncertainties or statistical upper limits are calculated.
+
+The processed ``self.beam`` and fitted widths must share units and axes.
+No additional swap or display-flip correction is applied. For example::
+
+    fit = d.gaussfit2d()
+    if fit['deconvolution_status'] == 'success':
+        major, minor, pa = fit['deconvolved']
