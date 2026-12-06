@@ -79,12 +79,12 @@ def Jy2K(header: fits.Header | dict[str, Any] | None = None,
     bmaj, bmin, freq = _jy2k_metadata(header, bmaj, bmin, restfreq)
     if freq is None:
         raise ValueError('Brightness-temperature conversion requires restfreq'
-                         + ' or a RESTFREQ/RESTFRQ header value.')
+                         ' or a RESTFREQ/RESTFRQ header value.')
     _require_positive_real_scalar(freq, 'restfreq')
     if not _is_positive_real_scalar(bmaj) or not _is_positive_real_scalar(bmin):
         raise ValueError('Brightness-temperature conversion requires finite,'
-                         + ' positive bmaj and bmin values'
-                         + ' or equivalent FITS header metadata.')
+                         ' positive bmaj and bmin values'
+                         ' or equivalent FITS header metadata.')
     omega = bmaj * bmin * units.arcsec**2 * np.pi / 4. / np.log(2.)
     equiv = units.brightness_temperature(freq * units.Hz, beam_area=omega)
     T = (1 * units.Jy / units.beam).to(units.K, equivalencies=equiv)
@@ -234,7 +234,7 @@ class FitsData:
         h, d = self.hdu.header, self.hdu.data
         if d is None:
             raise ValueError(f'Primary HDU in {self.fitsimage!s}'
-                             + ' contains no data.')
+                             ' contains no data.')
         if drop:
             d = np.squeeze(d)
         if Tb:
@@ -281,7 +281,7 @@ class FitsData:
             rho_b = np.arctan2(np.abs(cd12), -np.sign(cd12) * cd22)
         if (drho := np.abs(np.degrees(rho_a - rho_b))) > 1.0:
             print('Angles from (CD21, CD11) and (CD12, CD22)'
-                  + f' are different by {drho:.2} degrees.')
+                  f' are different by {drho:.2} degrees.')
         crota2 = (rho_a + rho_b) / 2.
         sin_rho = np.sin(crota2)
         cos_rho = np.cos(crota2)
@@ -368,7 +368,7 @@ class FitsData:
                     if restfreq is None:
                         freq = np.mean(v)
                         print('restfreq is assumed to be'
-                              + ' the mean channel frequency.')
+                              ' the mean channel frequency.')
                     else:
                         freq = restfreq
                     if freq == 0:
@@ -383,7 +383,7 @@ class FitsData:
                     v = v - vsys
                 case _:
                     print(f'Unknown CUNIT3 {cunitv} found.'
-                          + ' v is read as is.')
+                          ' v is read as is.')
             dv = None if len(v) <= 1 else _normalize_float(v[1] - v[0])
             self.v, self.dv = v, dv
 

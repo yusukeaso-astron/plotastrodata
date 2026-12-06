@@ -30,17 +30,17 @@ def _uniform_bin_width(edges: np.ndarray) -> float | np.longdouble:
     if (edges.ndim != 1 or len(edges) < 2
             or not np.all(np.isfinite(edges))):
         raise ValueError('Histogram edges must be a 1D array'
-                         + ' with at least two finite values.')
+                         ' with at least two finite values.')
     widths = np.diff(edges)
     if not np.all(np.isfinite(widths)) or np.any(widths <= 0):
         raise ValueError('Histogram bin widths must be finite and positive;'
-                         + ' edges must be strictly increasing.')
+                         ' edges must be strictly increasing.')
     width = np.mean(widths)
     if not _is_uniform_spacing(widths, width):
         raise ValueError('Only equal-width bins are supported;'
-                         + ' use an integer bin count, bins="auto",'
-                         + ' or equally spaced edges'
-                         + ' (for example np.linspace).')
+                         ' use an integer bin count, bins="auto",'
+                         ' or equally spaced edges'
+                         ' (for example np.linspace).')
     return _normalize_float(width)
 
 
@@ -185,7 +185,7 @@ def select_noise(data: np.ndarray, sigma: str) -> np.ndarray:
         ntmp[ny // 5: ny * 4 // 5, nx // 5: nx * 4 // 5] = np.nan
         if np.all(np.isnan(ntmp)):
             print('\'out\' is ignored because'
-                  + ' the outer region is filled with nan.')
+                  ' the outer region is filled with nan.')
         else:
             n = ntmp
     n = n[~np.isnan(n)]
@@ -223,13 +223,13 @@ class Noise:
         self.data = select_noise(data, sigma)
         if self.data.size < 2:
             raise ValueError('Noise estimation requires at least'
-                             + ' two selected finite pixels.')
+                             ' two selected finite pixels.')
         self.sigma = sigma
         self.m0 = _normalize_float(np.mean(self.data))
         self.s0 = _normalize_float(np.std(self.data))
         if not np.isfinite(self.s0):
             raise ValueError('Noise estimation requires selected pixels'
-                             + ' with finite values.')
+                             ' with finite values.')
 
     def gen_histogram(self, **kwargs: Any) -> None:
         """Generate a pair of histogram and bins using numpy.histogram.
@@ -252,12 +252,12 @@ class Noise:
         """
         if self.s0 == 0:
             raise ValueError('Histogram noise estimation requires'
-                             + ' selected pixels with nonzero variance.')
+                             ' selected pixels with nonzero variance.')
         _kw = {'bins': 100, 'range': (-3.5, 3.5), 'density': True}
         _kw.update(kwargs)
         if _kw.get('weights') is not None:
             raise ValueError('Noise histograms currently support'
-                             + ' unweighted data only.')
+                             ' unweighted data only.')
         n = (self.data - self.m0) / self.s0
         hist, edges = np.histogram(n, **_kw)
         width = _uniform_bin_width(edges)
@@ -432,7 +432,7 @@ def _multiply_pb(data: np.ndarray, x: np.ndarray, y: np.ndarray,
                 or coordinate.dtype.kind not in 'iuf'
                 or not np.all(np.isfinite(coordinate))):
             raise ValueError(f'{name} must be a finite real 1D coordinate array'
-                             + ' matching the spatial data axis.')
+                             ' matching the spatial data axis.')
     _require_positive_real_scalar(R, 'R')
     _require_positive_real_scalar(r_out, 'r_out')
     radius_squared = (x[None, :] / r_out)**2 + (y[:, None] / r_out)**2

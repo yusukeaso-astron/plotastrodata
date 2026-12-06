@@ -75,7 +75,7 @@ def _grid_scales(values: Sequence[Sequence[RealScalar]], item_count: int,
     for r, row in enumerate(values):
         if isinstance(row, (str, bytes)) or isinstance(row, RealScalar):
             raise ValueError('scale_factors must be flat numbers'
-                             + ' or a nested grid')
+                             ' or a nested grid')
         row = list(row)
         if len(row) > columns:
             raise ValueError('too many scale-factor columns')
@@ -127,7 +127,7 @@ def _layout(sizes: Sequence[tuple[RealScalar, RealScalar]], columns: int,
         if not all(_is_positive_real_scalar(v)
                    for v in (w, h, dw, dh)):
             raise ValueError('input and scaled dimensions must be'
-                             + ' positive and finite')
+                             ' positive and finite')
         cw, ch = max(1, round(dw)), max(1, round(dh))
         drawn.append((cw, ch))
         widths[i % columns] = max(widths[i % columns], cw)

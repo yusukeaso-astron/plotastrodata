@@ -120,17 +120,17 @@ def _ifft_xsize(nfreq: int, u: np.ndarray | None, dx: float,
     """Resolve inverse-transform length without resizing the spectrum."""
     if nfreq < 2:
         raise ValueError('Inverse centering requires at least'
-                         + ' two x-frequency samples.')
+                         ' two x-frequency samples.')
     if u is not None and (np.ndim(u) != 1 or len(u) != nfreq):
         raise ValueError(f'u must be a 1D grid with {nfreq} points, matching '
-                         + 'the number of x-frequency samples in F.')
+                         'the number of x-frequency samples in F.')
     if nx is not None:
         if not rfft:
             raise ValueError('nx is only supported when rfft=True.')
         _require_integer(nx, 'nx', minimum=2)
         if int(nx) // 2 + 1 != nfreq:
             raise ValueError(f'nx={nx} must satisfy nx // 2 + 1 == {nfreq}, '
-                             + 'the number of x-frequency samples in F.')
+                             'the number of x-frequency samples in F.')
         return int(nx)
     if not rfft:
         return nfreq
@@ -480,7 +480,7 @@ def findindex(u: np.ndarray | None = None, v: np.ndarray | None = None,
             return None
         if grid is None or np.ndim(grid) != 1 or len(grid) < 2:
             raise ValueError(f'{name} observations require a 1D {name} grid '
-                             + 'with at least two points.')
+                             'with at least two points.')
         step = grid[1] - grid[0]
         if not np.isfinite(step) or step == 0:
             raise ValueError(f'{name} grid spacing must be finite and nonzero.')

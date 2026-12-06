@@ -96,7 +96,7 @@ def _image_edges(grid: np.ndarray, name: str
     if (not np.all(np.isfinite(grid)) or steps[0] == 0
             or not _is_uniform_spacing(steps, steps[0])):
         raise ValueError(f'RGB {name} coordinates must be finite'
-                         + ' and uniformly spaced.')
+                         ' and uniformly spaced.')
     return grid[0] - steps[0] / 2, grid[-1] + steps[0] / 2
 
 
@@ -107,7 +107,7 @@ def _validate_colorbar(cbformat: str, cbticks: RealSequence | None,
     """Validate enabled colorbar options and prepare explicit tick positions."""
     if cblocation not in ('left', 'right', 'top', 'bottom'):
         raise ValueError('cblocation must be left, right,'
-                         + ' top, or bottom.')
+                         ' top, or bottom.')
     try:
         formatter = (mpl.ticker.StrMethodFormatter(cbformat)
                      if '{' in cbformat
@@ -124,7 +124,7 @@ def _validate_colorbar(cbformat: str, cbticks: RealSequence | None,
         and (cbticks is None or np.ndim(cbticklabels) != 1
              or len(cbticklabels) != len(cbticks))):
         raise ValueError('cbticklabels requires one label'
-                         + ' per explicit cbtick.')
+                         ' per explicit cbtick.')
     return cbticks
 
 
@@ -165,7 +165,7 @@ def _log_limits(vmin: float, vmax: float) -> None:
     if not (_is_finite_real_scalar(vmin) and _is_finite_real_scalar(vmax)
             and 0 < vmin < vmax):
         raise ValueError('Logarithmic limits must be finite and satisfy'
-                         + ' 0 < vmin < vmax.')
+                         ' 0 < vmin < vmax.')
 
 
 def logticks(ticks: RealSequence, lim: RealSequence
@@ -265,7 +265,7 @@ def get_figsize(xmin: float, xmax: float, ymin: float, ymax: float,
     if (not all(_is_finite_real_scalar(a) for a in (xmin, xmax, ymin, ymax))
             or xmin == xmax or ymin == ymax):
         raise ValueError('Automatic figure sizing requires finite limits'
-                         + ' and nonzero x and y spans.')
+                         ' and nonzero x and y spans.')
 
     sqrt_a = (ymax - ymin) / (xmax - xmin)
     sqrt_a = np.sqrt(np.abs(sqrt_a))
@@ -433,7 +433,7 @@ class Stretcher():
             scale = sigma if scale is None else scale
             if st == 'asinh' and not _is_positive_real_scalar(scale):
                 raise ValueError('asinh requires a finite positive'
-                                 + ' stretchscale or sigma.')
+                                 ' stretchscale or sigma.')
             minimum = self._parameter('vmin', i)
             if minimum is None and st in ('log', 'power'):
                 minimum = sigma
@@ -755,7 +755,7 @@ class PlotAxes2D():
                     ) -> np.ndarray:
         if len(ticks) < 2:
             raise ValueError('Minor subdivisions require at least'
-                             + ' two major ticks.')
+                             ' two major ticks.')
         dt = ticks[1] - ticks[0]
         t = np.r_[ticks[0] - dt, ticks, ticks[-1] + dt]
         num = ticksminor * (len(t) - 1) + 1
@@ -864,7 +864,7 @@ def _normalize_rgb_channel(data: np.ndarray, st: Stretcher,
         high = np.max(stretched[valid]) if hi is None else st.do(hi, i)
         if not np.isfinite(low) or not np.isfinite(high):
             raise ValueError('RGB stretch bounds must be finite'
-                             + ' after transformation.')
+                             ' after transformation.')
         normalized[valid] = ((stretched[valid] - low) / (high - low)
                              if high > low else 0)
     return normalized
@@ -974,7 +974,7 @@ def _plan_panels(v: np.ndarray, pv: bool, channelnumber: int | np.integer | None
         channelnumber = int(channelnumber)
         if not -nv <= channelnumber < nv:
             raise ValueError('channelnumber must be'
-                             + f'between {-nv} and {nv - 1}.')
+                             f'between {-nv} and {nv - 1}.')
         channelnumber %= nv
     if pv or len(v) == 1 or animation:
         nrows = ncols = npages = nchan = 1
@@ -1135,7 +1135,7 @@ class PlotAstroData(AstroFrame):
         plan = _plan_panels(v, self.pv, channelnumber, nrows, ncols)
         if ax is not None and plan.nchan != 1:
             raise ValueError('External fig and ax support a single panel only;'
-                             + ' select channelnumber for a cube.')
+                             ' select channelnumber for a cube.')
         if fontsize is None:
             fontsize = 18 if plan.nchan == 1 else 12
         set_rcparams(fontsize=fontsize, nancolor=nancolor, dpi=dpi)
@@ -1508,11 +1508,11 @@ class PlotAstroData(AstroFrame):
         """
         if self.pv:
             raise ValueError('add_scalebar() does not support position-velocity'
-                             + ' (PV) diagrams; use it for spatial maps only.')
+                             ' (PV) diagrams; use it for spatial maps only.')
         _require_positive_real_scalar(length, 'length')
         if np.shape(barpos) != (2,) or not all(np.isfinite(v) for v in barpos):
             raise ValueError('barpos must contain two finite'
-                             + ' relative coordinates.')
+                             ' relative coordinates.')
         bbox = {'alpha': 0} if bbox is None else bbox
         if fontsize is None:
             fontsize = 20 if len(self.ax) == 1 else 15
@@ -1540,7 +1540,7 @@ class PlotAstroData(AstroFrame):
 
         if mappable[ch] is None:
             raise ValueError('Cannot create a colorbar'
-                             + ' without a plotted mappable.')
+                             ' without a plotted mappable.')
         fig = self.figs[ch // self.rowcol]
         if len(self.ax) == 1:
             ax = self.ax[ch]
@@ -1683,12 +1683,12 @@ class PlotAstroData(AstroFrame):
                 or not np.all(np.isfinite(levels))
                 or np.unique(levels).size != levels.size):
             raise ValueError('levels must be a nonempty 1D sequence'
-                             + ' of finite distinct values.')
+                             ' of finite distinct values.')
         self._kw = {'colors': 'gray', 'linewidths': 1.0, 'zorder': 2}
         c, x, y, v, sigma, _, _kw, singlepix = self._map_init(kwargs)
         if singlepix:
             raise ValueError('add_contour() requires at least'
-                             + ' two x and y pixels.')
+                             ' two x and y pixels.')
 
         _positive_noise(sigma, 'sigma')
         c = self.vskipfill(c, v)
@@ -1719,7 +1719,7 @@ class PlotAstroData(AstroFrame):
             amp = np.ones_like(ang)
         if amp.shape != ang.shape:
             raise ValueError('Amplitude and angle datasets must'
-                             + ' have matching shapes.')
+                             ' have matching shapes.')
         valid = np.isfinite(amp) & np.isfinite(ang)
         if np.any(amp[valid] < 0):
             raise ValueError('Segment amplitudes must be nonnegative.')
@@ -1817,7 +1817,7 @@ class PlotAstroData(AstroFrame):
             raise ValueError('Provide both Stokes U and Q, or neither.')
         if not has_u and ang is None and angfits is None:
             raise ValueError('Provide an angle dataset or a complete'
-                             + ' Stokes U/Q pair.')
+                             ' Stokes U/Q pair.')
         self._kw = {'angles': 'xy', 'scale_units': 'xy', 'color': 'gray',
                     'pivot': 'mid', 'headwidth': 0, 'headlength': 0,
                     'headaxislength': 0, 'width': 0.007, 'zorder': 3,
@@ -1889,7 +1889,7 @@ class PlotAstroData(AstroFrame):
                 or len(source) != 3
                 or any(c is None for c in source)):
             raise ValueError('add_rgb() requires exactly three red, green,'
-                             + ' and blue datasets.')
+                             ' and blue datasets.')
         kwargs = kwargs.copy()
         if isinstance(source, tuple):
             key = 'data' if kwargs.get('data') is not None else 'fitsimage'
@@ -1901,7 +1901,7 @@ class PlotAstroData(AstroFrame):
             raise ValueError('add_rgb() requires at least two x and y pixels.')
         if len(c) != 3 or not (c[0].shape == c[1].shape == c[2].shape):
             raise ValueError('add_rgb() requires three datasets with'
-                             + ' matching shapes.')
+                             ' matching shapes.')
         if isinstance(_kw['stretch'], str):
             _kw['stretch'] = [_kw['stretch']] * 3
         _kw['sigma'] = sigma
@@ -2037,15 +2037,15 @@ class PlotAstroData(AstroFrame):
         nticksminor = int(nticksminor)
         if self.pv:
             raise ValueError('set_axis_radec() does not support'
-                             + ' position-velocity (PV) diagrams.')
+                             ' position-velocity (PV) diagrams.')
         if self.dist != 1:
             raise ValueError('set_axis_radec() requires dist=1;'
-                             + ' distance-scaled axes are not supported.')
+                             ' distance-scaled axes are not supported.')
         if center is None:
             center = self.center
         if center is None:
             raise ValueError('set_axis_radec() requires a known center;'
-                             + ' provide center or fitsimage.')
+                             ' provide center or fitsimage.')
         center, frame, _ = _getframe(center, as_frame=True)
         frame_name = frame.name.upper()
         xlabel = f'R.A. ({frame_name})' if xlabel is None else xlabel
@@ -2187,7 +2187,7 @@ def _prep_plotprofile(width: int | np.integer,
           or any(label is not None and not isinstance(label, str)
                  for label in ylabel)):
         raise ValueError('ylabel must be a string, None,'
-                         + ' or one string/None per profile.')
+                         ' or one string/None per profile.')
     _kw.setdefault('xlim', [v.min(), v.max()])
     pa2 = kwargs2instance(PlotAxes2D, _kw)
     return v, prof, gfitres, pa2, list(ylabel)
@@ -2211,11 +2211,11 @@ def _set_figax_plotprofile(fig: Figure | None, ax: Axes | None,
     nrows = (nprof + int(ncols) - 1) // int(ncols) if nrows == 0 else int(nrows)
     if nprof < 1 or nrows * ncols < nprof:
         raise ValueError('The subplot layout must have space'
-                         + ' for every profile.')
+                         ' for every profile.')
     if ax is not None:
         if nprof != 1:
             raise ValueError('An external fig/ax pair supports'
-                             + ' only one profile.')
+                             ' only one profile.')
         return fig, np.array([ax], dtype=object)
     fig = plt.figure(figsize=(6 * ncols, 3 * nrows))
     axes = np.empty(nprof, dtype=object)
@@ -2428,7 +2428,7 @@ def plotslice(length: RealScalar, dx: RealScalar | None = None,
     if txtfile is not None:
         np.savetxt(txtfile, np.c_[r, z],
                    header=f'x ({xunit}), {yquantity} ({yunit}); '
-                   + f'positive x is pa={pa:.2f} deg.')
+                   f'positive x is pa={pa:.2f} deg.')
     if 'xlabel' not in _kw:
         _kw['xlabel'] = f'Offset ({xunit})'
     if 'ylabel' not in _kw:
@@ -2464,7 +2464,7 @@ def _surface_levels(levels: RealSequence) -> np.ndarray:
             or not np.all(np.isfinite(values))
             or np.unique(values).size != values.size):
         raise ValueError('Isosurface levels must be a nonempty finite,'
-                         + ' distinct real sequence.')
+                         ' distinct real sequence.')
     return values
 
 
@@ -2477,12 +2477,12 @@ def _surface_grid(grid: np.ndarray | None, size: int, name: str) -> None:
     """Require a matching 1D grid with uniform spacing relative to its first interval."""
     if grid is None or np.ndim(grid) != 1 or len(grid) != size or size < 2:
         raise ValueError('plot3d requires at least two matching'
-                         + f' {name} coordinates.')
+                         f' {name} coordinates.')
     steps = np.diff(grid)
     if (not np.all(np.isfinite(grid)) or steps[0] == 0
             or not _is_uniform_spacing(steps, steps[0])):
         raise ValueError('plot3d requires a finite, uniformly spaced'
-                         + f' {name} grid.')
+                         f' {name} grid.')
 
 
 def _surface_mesh(measure: ModuleType, volume: np.ndarray,
@@ -2609,7 +2609,7 @@ def _prepare_surface_cube(d: AstroData) -> _SurfaceCube:
     """Validate and orient a private volume without changing processed data."""
     if not isinstance(d.data, np.ndarray) or d.data.ndim != 3 or d.data.dtype.kind not in 'iuf':
         raise ValueError('plot3d() requires one real 3D spectral cube'
-                         + ' with at least two samples per axis.')
+                         ' with at least two samples per axis.')
     for grid, size, name in zip((d.v, d.y, d.x), d.data.shape, ('v', 'y', 'x')):
         _surface_grid(grid, size, name)
     _positive_noise(d.sigma, 'sigma')
@@ -2764,7 +2764,7 @@ def plot3d(levels: RealSequence = (3, 6, 12),
     f = kwargs2instance(AstroFrame, kwargs)
     if f.dist != 1:
         raise ValueError('plot3d() requires dist=1;'
-                         + ' distance-scaled plots are not supported.')
+                         ' distance-scaled plots are not supported.')
     if f.swapxy:
         raise ValueError('plot3d() does not support swapxy=True.')
     if f.pv:
@@ -2774,7 +2774,7 @@ def plot3d(levels: RealSequence = (3, 6, 12),
         from skimage import measure
     except ImportError as exc:
         raise ImportError('plot3d() requires plotly and'
-                          + ' scikit-image.') from exc
+                          ' scikit-image.') from exc
     d = kwargs2instance(AstroData, kwargs)
     f.read(d, xskip, yskip)
     cube = _prepare_surface_cube(d)

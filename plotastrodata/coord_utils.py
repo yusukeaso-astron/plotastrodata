@@ -57,7 +57,7 @@ def _getframe(coord: str | list | tuple | np.ndarray, *, as_frame: bool = False
     for i, value in enumerate(values.flat):
         if not isinstance(value, str):
             raise ValueError('Coordinates must be strings'
-                             + ' in a rectangular collection.')
+                             ' in a rectangular collection.')
         parts = value.split()
         hasframe = len(parts) == 3
         parsed.append(f'{parts[1]} {parts[2]}' if hasframe else value)
@@ -152,7 +152,7 @@ def xy2coord(xy: list | tuple | np.ndarray,
     offsets = np.asarray(xy)
     if offsets.ndim == 0 or offsets.shape[0] != 2:
         raise ValueError('xy must have shape (2, ...)'
-                         + ' with matching coordinate shapes.')
+                         ' with matching coordinate shapes.')
     shape = offsets.shape[1:]
     if offsets.size == 0:
         return np.empty(shape, dtype=str)

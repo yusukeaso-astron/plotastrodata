@@ -25,7 +25,7 @@ def _validate_fits_image(fitsimage: str | Path, *, ndim: int = 2) -> None:
                 or not str(h.get('CTYPE1', '')).upper().startswith('RA')
                 or not str(h.get('CTYPE2', '')).upper().startswith('DEC')):
             raise ValueError(f'Expected a {ndim}D RA/Dec image'
-                             + ' in the primary FITS HDU.')
+                             ' in the primary FITS HDU.')
         if ndim == 3 and (
                 h.get('NAXIS3', 0) < 2
                 or not str(h.get('CTYPE3', '')).upper().startswith(
@@ -33,8 +33,8 @@ def _validate_fits_image(fitsimage: str | Path, *, ndim: int = 2) -> None:
                 or str(h.get('CUNIT3', '')).strip().upper() not in
                 ('HZ', 'M/S', 'KM/S')):
             raise ValueError('Expected at least two frequency'
-                             + ' or velocity channels on the third FITS axis,'
-                             + ' in Hz, m/s, or km/s.')
+                             ' or velocity channels on the third FITS axis,'
+                             ' in Hz, m/s, or km/s.')
         scales = proj_plane_pixel_scales(WCS(h, naxis=2, fix=False).celestial)
         if not np.all(np.isfinite(scales)) or np.any(scales <= 0):
             raise ValueError('Expected finite positive spatial pixel scales.')

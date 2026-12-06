@@ -56,14 +56,14 @@ def _validate_moment_cube(data: np.ndarray, v: np.ndarray,
             or data.dtype.kind not in 'iuf'
             or np.any(np.isinf(data))):
         raise ValueError('moment requires a nonempty real 3D cube'
-                         + ' without infinities.')
+                         ' without infinities.')
     if not isinstance(v, np.ndarray):
         raise TypeError('moment requires v to be a NumPy array.')
     if (v.ndim != 1 or v.size != data.shape[0]
             or v.dtype.kind not in 'iuf'
             or not np.all(np.isfinite(v))):
         raise ValueError('v must be a finite real 1D grid matching'
-                         + ' the number of channels.')
+                         ' the number of channels.')
     if not _is_positive_real_scalar(sigma):
         raise ValueError('moment requires finite positive scalar sigma.')
     if not _is_finite_real_scalar(dv) or dv == 0:
@@ -74,7 +74,7 @@ def _validate_moment_cube(data: np.ndarray, v: np.ndarray,
                 or not _is_uniform_spacing(steps, steps[0])
                 or not _is_uniform_spacing(np.abs(steps), abs(dv))):
             raise ValueError('v must be monotonic and uniformly spaced'
-                             + ' with spacing magnitude abs(dv).')
+                             ' with spacing magnitude abs(dv).')
 
 
 def _validate_moment_inputs(data: np.ndarray, v: np.ndarray,
@@ -93,7 +93,7 @@ def _validate_moment_inputs(data: np.ndarray, v: np.ndarray,
                         ('threshold_mom0', threshold_mom0)):
         if not _is_finite_real_scalar(value) or value < 0:
             raise ValueError(f'{name} must be a finite nonnegative'
-                             + ' real scalar.')
+                             ' real scalar.')
     if vmask is None:
         vmask = np.ones(v.size, dtype=bool)
     elif not isinstance(vmask, np.ndarray):
@@ -101,7 +101,7 @@ def _validate_moment_inputs(data: np.ndarray, v: np.ndarray,
     if (vmask.dtype.kind != 'b' or vmask.shape != v.shape
             or not np.any(vmask)):
         raise ValueError('vmask must be a 1D Boolean array matching v'
-                         + ' and selecting at least one channel.')
+                         ' and selecting at least one channel.')
 
     return vmask
 
@@ -116,12 +116,12 @@ def _profile_ellipses(ellipse: Any, nprof: int) -> np.ndarray:
             ellipses = np.broadcast_to(ellipses, (nprof, 3))
         elif ellipses.shape != (nprof, 3):
             raise ValueError('ellipse must be one [major, minor, pa] triple'
-                             + ' or exactly one triple per position.')
+                             ' or exactly one triple per position.')
         if (ellipses.dtype.kind not in 'iuf'
                 or not np.all(np.isfinite(ellipses))
                 or np.any(ellipses[:, :2] < 0)):
             raise ValueError('ellipse values must be finite real numbers'
-                             + ' with nonnegative major and minor sizes.')
+                             ' with nonnegative major and minor sizes.')
     return ellipses
 
 
@@ -201,7 +201,7 @@ def _need_multipixels(method: Callable[_MethodArgs, _MethodResult]
         singlepixel = cls.dx is None or cls.dy is None
         if singlepixel:
             raise ValueError(f'{method.__name__}() requires at least'
-                             + ' two x and y pixels.')
+                             ' two x and y pixels.')
         return method(*args, **kwargs)
     return wrapper
 
@@ -344,8 +344,8 @@ class AstroData():
             for i, data in enumerate(datasets):
                 if data is not None and np.ndim(data) == 0:
                     raise ValueError(f'Dataset {i} must be an array '
-                                     + 'with spatial axes, not a scalar'
-                                     + ' or zero-dimensional array.')
+                                     'with spatial axes, not a scalar'
+                                     ' or zero-dimensional array.')
         self.n = n
         self.fitsimage_org = None
         self.sigma_org = None
@@ -359,7 +359,7 @@ class AstroData():
             return
         if grid is None:
             raise ValueError(f'Binning in the {t}-axis requires'
-                             + f' a {t} coordinate array.')
+                             f' a {t} coordinate array.')
 
         dt = f'd{t}'
         sep = getattr(self, dt)
@@ -429,17 +429,17 @@ class AstroData():
         for axis, factor in zip(('v', 'y', 'x'), w):
             if factor > 1 and getattr(self, axis) is None:
                 raise ValueError(f'Binning in the {axis}-axis requires'
-                                 + ' a coordinate array.')
+                                 ' a coordinate array.')
         velocity_binning = (not self.pv and w[0] > 1) or (self.pv and w[1] > 1)
         if velocity_binning and isinstance(self.sigma, str):
             raise ValueError('Estimate sigma before velocity binning,'
-                             + ' or set sigma=None.')
+                             ' or set sigma=None.')
         self.data = data4d
         if velocity_binning:
             width_v = w[1] if self.pv else w[0]
             if self.sigma is not None:
                 print(f'sigma has been divided by sqrt({width_v:d})'
-                      + ' because of binning in the v-axis.')
+                      ' because of binning in the v-axis.')
                 self.sigma = _normalize_float(self.sigma / np.sqrt(width_v))
         if (not self.pv and w[1] > 1) or w[2] > 1:
             print('Binning in the x- or y-axis does not update sigma.')
@@ -503,7 +503,7 @@ class AstroData():
         bmaj, bmin, bpa = self.beam
         if not np.all(np.isfinite([bmaj, bmin, bpa])) or not 0 < bmin <= bmaj:
             raise ValueError('circularbeam requires finite beam values'
-                             + ' with major >= minor > 0.')
+                             ' with major >= minor > 0.')
         if bmaj == bmin:
             return
         self.rotate(-bpa)
@@ -580,7 +580,7 @@ class AstroData():
             raise ValueError('Fitting requires finite, nonzero pixel sizes.')
         factor = np.pi * sizes[0] * sizes[1] / (4 * np.log(2) * area)
         print('In the fitting, sigma is multiplied by sqrt(pixel-per-beam)'
-              + ' to account for beam noise correlation.')
+              ' to account for beam noise correlation.')
         return factor
 
     @_need_multipixels
@@ -633,7 +633,7 @@ class AstroData():
             result = model(p, x, y)
             if not isinstance(result, np.ndarray) or result.shape != d.shape:
                 raise ValueError('model must return an ndarray matching'
-                                 + ' the selected image shape.')
+                                 ' the selected image shape.')
             return result
 
         def logl(p: np.ndarray) -> float | np.floating:
@@ -707,7 +707,7 @@ class AstroData():
                 if (not all(_is_finite_real_scalar(v) for v in self.beam)
                         or any(v < 0 for v in self.beam[:2])):
                     raise ValueError('Deconvolution requires finite beam values'
-                                     + ' and nonnegative widths.')
+                                     ' and nonnegative widths.')
 
     def _deconvolve_gaussian_fit(self, shape: np.ndarray
                                  ) -> _GaussianDeconvolutionResult:
@@ -768,7 +768,7 @@ class AstroData():
             raise ValueError('Selected image shape must match the x/y grids.')
         if self.sigma is not None and not _is_positive_real_scalar(self.sigma):
             raise ValueError('gaussfit2d requires finite, positive scalar'
-                             + ' sigma or None.')
+                             ' sigma or None.')
         # Automatic estimation is handled by the underlying fitter; there is
         # no supplied sigma to scale in that case.
         sigma = None
@@ -825,7 +825,7 @@ class AstroData():
             dataformask = self.data
         if len(includepix) not in [0, 2] or len(excludepix) not in [0, 2]:
             raise ValueError('includepix and excludepix must be empty'
-                             + ' or [min, max].')
+                             ' or [min, max].')
         if np.ndim(self.data) > np.ndim(dataformask):
             print('The mask is broadcasted.')
             try:
@@ -833,15 +833,15 @@ class AstroData():
             except ValueError as exc:
                 raise ValueError('dataformask must be broadcastable'
                                  ' to the data shape;'
-                                 + f' got {np.shape(dataformask)}'
-                                 + f' and {np.shape(self.data)}.') from exc
+                                 f' got {np.shape(dataformask)}'
+                                 f' and {np.shape(self.data)}.') from exc
         else:
             mask = dataformask
         if np.shape(self.data) != np.shape(mask):
             raise ValueError('dataformask must have the same shape as data'
-                             + ' after broadcasting;'
-                             + f' got {np.shape(dataformask)}'
-                             + f' and {np.shape(self.data)}.')
+                             ' after broadcasting;'
+                             f' got {np.shape(dataformask)}'
+                             f' and {np.shape(self.data)}.')
 
         if ((len(includepix) == 2 or len(excludepix) == 2)
                 and self.data.dtype.kind in 'biu'):
@@ -1095,16 +1095,16 @@ class AstroData():
         """Convert velocity reference and spacing, preserving scalar precision."""
         if self.v is None or self.dv is None:
             raise ValueError('Writing a velocity axis requires coordinates'
-                             + ' and spacing.')
+                             ' and spacing.')
         cv, dv = self.v[ck], self.dv
         if (self.restfreq is not None
             and (not _is_finite_real_scalar(self.restfreq)
                  or self.restfreq < 0)):
             raise ValueError('restfreq must be finite and positive,'
-                             + ' or None/0.')
+                             ' or None/0.')
         if self.restfreq is None or self.restfreq == 0:
             warnings.warn('No valid restfreq.'
-                          + ' The velocity axis is saved as is.',
+                          ' The velocity axis is saved as is.',
                           UserWarning)
         else:
             cv = (1 - cv / cu.c_kms) * self.restfreq
@@ -1147,7 +1147,7 @@ class AstroData():
         """Add frequency or velocity cards to the cube/PV spectral axis."""
         if self.v is None:
             raise ValueError('A cube or PV image requires'
-                             + ' velocity coordinates.')
+                             ' velocity coordinates.')
         ck = nearest_index(self.v)
         cv, dv = self._get_cvdv_in_freq(ck)
         axis = 2 if self.pv else 3
@@ -1180,7 +1180,7 @@ class AstroData():
             h['BPA'] = float(beam[2])
         elif self.pv and not all(k in h for k in ('BMAJ', 'BMIN', 'BPA')):
             warnings.warn('Original sky beam unavailable;'
-                          + ' omitting FITS beam metadata.',
+                          ' omitting FITS beam metadata.',
                           UserWarning)
             for key in ('BMAJ', 'BMIN', 'BPA'):
                 h.pop(key, None)
@@ -1211,7 +1211,7 @@ class AstroData():
         if (not isinstance(self.data, np.ndarray)
                 or self.data.ndim not in (2, 3)):
             raise ValueError('writetofits requires a single 2D image'
-                             + ' or 3D cube.')
+                             ' or 3D cube.')
         _require_positive_real_scalar(self.dist, 'dist')
         h = self._build_fits_header()
         h.update(header or {})
@@ -1260,9 +1260,9 @@ def _validate_shared_grid(expected_grid: _Grid, actual_grid: _Grid,
                                     rtol=1e-7, atol=0))
         if not same:
             raise ValueError(f'Dataset {dataset} has a different'
-                             + f' processed {name} grid; datasets'
-                             + ' in one AstroData must share'
-                             + ' coordinate grids.')
+                             f' processed {name} grid; datasets'
+                             ' in one AstroData must share'
+                             ' coordinate grids.')
 
 
 def _prepare_positions(poslist: Position | list[Position]
@@ -1288,7 +1288,7 @@ def _prepare_positions(poslist: Position | list[Position]
     for position in poslist:
         if not isinstance(position, str) and not is_pair(position):
             raise ValueError('Each numeric position must contain'
-                             + ' two real scalars.')
+                             ' two real scalars.')
     return poslist
 
 
@@ -1418,9 +1418,9 @@ class AstroFrame():
         if self.center is None and any(isinstance(p, str) for p in poslist):
             clsname = type(self).__name__
             raise ValueError(f'{clsname}.pos2xy() requires "center"'
-                             + ' when poslist contains sky-coordinate strings.'
-                             + ' Set "center" explicitly or "fitsimage"'
-                             + ' from which the center can be determined.')
+                             ' when poslist contains sky-coordinate strings.'
+                             ' Set "center" explicitly or "fitsimage"'
+                             ' from which the center can be determined.')
         x, y = [None] * len(poslist), [None] * len(poslist)
         for i, p in enumerate(poslist):
             if isinstance(p, str):
@@ -1552,8 +1552,8 @@ class AstroFrame():
             dx = d.dy if self.swapxy else d.dx
             if dx is None:
                 raise ValueError('Brightness-temperature conversion requires'
-                                 + ' beam sizes or at least two spatial pixels'
-                                 + ' to determine pixel size.')
+                                 ' beam sizes or at least two spatial pixels'
+                                 ' to determine pixel size.')
             header.update(CDELT1=dx / self.dist / 3600, CUNIT1='deg')
         factor = Jy2K(header=header)
         d.data[i] = d.data[i] * factor
@@ -1662,4 +1662,4 @@ class AstroFrame():
             setattr(d, name, _scalar_if_single(getattr(d, name), d.n))
         if self.swapxy:
             print('x and y axes have been swapped; subsequent AstroData'
-                  + ' operations use the current axis order.')
+                  ' operations use the current axis order.')

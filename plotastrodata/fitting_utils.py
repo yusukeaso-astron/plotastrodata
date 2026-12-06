@@ -178,10 +178,10 @@ class EmceeCorner():
         if (not np.all(np.isfinite(global_bounds))
                 or np.any(global_bounds[:, 0] >= global_bounds[:, 1])):
             raise ValueError('Each parameter bound must be finite'
-                             + ' with lower < upper.')
+                             ' with lower < upper.')
         if (len(percent) != 2 or not 0 <= percent[0] < percent[1] <= 100):
             raise ValueError('percent must contain two increasing values'
-                             + ' between 0 and 100.')
+                             ' between 0 and 100.')
         global_progressbar = progressbar
         if logl is None and (model is not None
                              and xdata is not None
@@ -190,7 +190,7 @@ class EmceeCorner():
                            xdata=xdata, ydata=ydata, sigma=sigma)
         if logl is None:
             raise ValueError('Provide logl, or provide model, xdata,'
-                             + ' and ydata together.')
+                             ' and ydata together.')
         self.bounds = global_bounds
         self.dim = len(self.bounds)
         self.logl = logl
@@ -225,9 +225,9 @@ class EmceeCorner():
                     pickle.dumps(self.logl)
                 except (pickle.PicklingError, AttributeError, TypeError) as exc:
                     raise TypeError('logl and model must be pickleable'
-                                    + ' when ncores > 1. Define them'
-                                    + ' at module scope instead of inside'
-                                    + ' another function.') from exc
+                                    ' when ncores > 1. Define them'
+                                    ' at module scope instead of inside'
+                                    ' another function.') from exc
 
             emcee = _import_fitting_package("emcee")
             sampler_cls = emcee.EnsembleSampler
@@ -848,17 +848,18 @@ def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
     """
     if not np.all(np.isfinite(xdata)) or not np.all(np.isfinite(ydata)):
         raise ValueError('gaussfit1d requires finite samples; crop or remove'
-                         + ' NaN and infinite values before fitting.')
+                         ' NaN and infinite values before fitting.')
     if np.size(xdata) < 2 or np.size(ydata) < 2:
         raise ValueError('gaussfit1d requires at least two samples.')
     if np.min(ydata) == np.max(ydata):
         raise ValueError('gaussfit1d requires at least two samples'
-                         + ' with different values.')
+                         ' with different values.')
     if np.min(xdata) == np.max(xdata):
-        raise ValueError('gaussfit1d requires at least two different coordinates.')
+        raise ValueError('gaussfit1d requires at least'
+                         ' two different coordinates.')
     if sigma is None:
         print('gaussfit1d: sigma is None;'
-              + ' estimating noise from an initial fit.')
+              ' estimating noise from an initial fit.')
     xmin, xmax = np.min(xdata), np.max(xdata)
     ymin, ymax = np.min(ydata), np.max(ydata)
     xw = xmax - xmin
@@ -918,15 +919,15 @@ def gaussfit2d(xdata: np.ndarray, ydata: np.ndarray, zdata: np.ndarray,
     """
     if sigma is None:
         print('gaussfit2d: sigma is None;'
-              + ' estimating noise from an initial fit.')
+              ' estimating noise from an initial fit.')
     xmin, xmax = np.min(xdata), np.max(xdata)
     ymin, ymax = np.min(ydata), np.max(ydata)
     if not np.all(np.isfinite(zdata)):
         raise ValueError('gaussfit2d requires finite pixels; crop or remove'
-                         + ' NaN and infinite values before fitting.')
+                         ' NaN and infinite values before fitting.')
     if np.size(zdata) < 2 or np.min(zdata) == np.max(zdata):
         raise ValueError('gaussfit2d requires at least two pixels'
-                         + ' with different values.')
+                         ' with different values.')
     zmin, zmax = np.min(zdata), np.max(zdata)
     xw = xmax - xmin
     yw = ymax - ymin

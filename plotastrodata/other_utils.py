@@ -210,8 +210,8 @@ def reform_data(c: np.ndarray, v_in: np.ndarray | None,
             d = c
         else:
             warnings.warn('Velocity resolution mismatch (>1%).'
-                          + ' The cube needs to be regridded'
-                          + ' outside plotastrodata.',
+                          ' The cube needs to be regridded'
+                          ' outside plotastrodata.',
                           UserWarning)
             n_valid = k1 - k0
             d = [None] * n_valid
@@ -371,7 +371,7 @@ def _validate_range_inputs(data: np.ndarray, x: np.ndarray, y: np.ndarray,
     if (data.ndim not in (2, 3) or data.dtype.kind not in 'iuf'
             or any(length < 2 for length in data.shape)):
         raise ValueError('data must be a real 2D or 3D array with at least'
-                         + ' two samples on every axis.')
+                         ' two samples on every axis.')
     x, y = np.asarray(x), np.asarray(y)
     axes = [(x, data.shape[-1], 'x'), (y, data.shape[-2], 'y')]
     if data.ndim == 3:
@@ -386,7 +386,7 @@ def _validate_range_inputs(data: np.ndarray, x: np.ndarray, y: np.ndarray,
                 or coordinate.dtype.kind not in 'iuf'
                 or not np.all(np.isfinite(coordinate))):
             raise ValueError(f'{name} must be a finite real 1D coordinate array'
-                             + ' matching its data axis.')
+                             ' matching its data axis.')
         steps = np.diff(coordinate)
         if steps[0] == 0 or not _is_uniform_spacing(steps, steps[0]):
             raise ValueError(f'{name} must have nonzero uniform spacing.')
@@ -409,7 +409,7 @@ def _get_minarea_margin(
         sizes = np.asarray(beam)
         if sizes.ndim != 1 or sizes.size not in (2, 3):
             raise ValueError('beam must contain [major, minor]'
-                             + ' or [major, minor, pa].')
+                             ' or [major, minor, pa].')
         if any(size is None for size in sizes[:2]):
             return min_area_pixels, spatial_margin
         for size in beam[:2]:
