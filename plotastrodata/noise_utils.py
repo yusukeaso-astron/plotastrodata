@@ -6,7 +6,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.special import erf
 
-from plotastrodata._type_utils import FloatScalar, BeamInput, RealScalar, _normalize_float
+from plotastrodata._type_utils import (
+    BeamInput,
+    FloatInput,
+    FloatScalar,
+    IntegerScalar,
+    RealScalar,
+    _normalize_float,
+)
 from plotastrodata._validation_utils import (
     _is_uniform_spacing,
     _require_positive_real_scalar,
@@ -45,7 +52,7 @@ def _uniform_bin_width(edges: np.ndarray) -> FloatScalar:
 
 
 def normalize(range: tuple[float, float] = (-3.5, 3.5),
-              bins: int | np.integer = 100, *,
+              bins: IntegerScalar = 100, *,
               edges: np.ndarray | list[float] | None = None) -> Callable:
     """Decorator factory to normalize a function over the given range.
 
@@ -69,7 +76,7 @@ def normalize(range: tuple[float, float] = (-3.5, 3.5),
     h = (edges[:-1] + edges[1:]) / 2
 
     def decorator(f: Callable) -> Callable:
-        def wrapper(x: float | np.floating | np.ndarray, *args: Any
+        def wrapper(x: FloatInput | np.ndarray, *args: Any
                     ) -> FloatScalar | np.ndarray:
             array_output = isinstance(x, np.ndarray)
             area = np.sum(f(h, *args)) * width
@@ -96,8 +103,8 @@ def normalize(range: tuple[float, float] = (-3.5, 3.5),
     return decorator
 
 
-def gauss(x: float | np.floating | np.ndarray,
-          s: float | np.floating, m: float | np.floating
+def gauss(x: FloatInput | np.ndarray,
+          s: FloatInput, m: FloatInput
           ) -> FloatScalar | np.ndarray:
     """Probability density of Gaussian noise.
 
@@ -120,9 +127,9 @@ def gauss(x: float | np.floating | np.ndarray,
                             array_output=isinstance(x, np.ndarray))
 
 
-def gauss_pbcor(x: float | np.floating | np.ndarray,
-                s: float | np.floating, m: float | np.floating,
-                R: float | np.floating
+def gauss_pbcor(x: FloatInput | np.ndarray,
+                s: FloatInput, m: FloatInput,
+                R: FloatInput
                 ) -> FloatScalar | np.ndarray:
     """Probability density of Gaussian noise after primary-beam
     correction.
@@ -305,7 +312,7 @@ class Noise:
         # curve_fit does not work for this fitting.
         # For binned data, sigma^2 is the expected number of data in each bin.
 
-        def logl(p: np.ndarray) -> float | np.floating:
+        def logl(p: np.ndarray) -> FloatInput:
             numobs = self.counts
             numexp = model(self.hbin, *p) * self.bin_width * np.sum(numobs)
             chi2 = np.sum((numobs - numexp)**2 / numexp.clip(1, None))

@@ -7,6 +7,7 @@ explicitly requests scalar output.
 """
 
 from dataclasses import field
+from os import PathLike
 from typing import Annotated, Any, Callable, Literal, overload
 
 import numpy as np
@@ -19,7 +20,10 @@ FloatScalar = float | np.longdouble
 GaussianShape = tuple[FloatScalar, FloatScalar, FloatScalar]
 
 # Shared input types; validated settings are separate from uncoerced inputs.
-RealScalar = int | float | np.floating | np.integer
+IntegerScalar = int | np.integer
+FloatInput = float | np.floating
+PathInput = str | PathLike[str]
+RealScalar = IntegerScalar | FloatInput
 RealSequence = list[RealScalar] | tuple[RealScalar, ...] | np.ndarray
 PositionPair = tuple[RealScalar, RealScalar] | list[RealScalar] | np.ndarray
 Position = str | PositionPair
@@ -41,8 +45,8 @@ BeamInput = np.ndarray | list[RealScalar | None] | tuple[RealScalar | None,
 ValidatedBeamTriple = list[ValidatedFloat | None]
 ValidatedBeams = ValidatedBeamTriple | list[ValidatedBeamTriple]
 
-_FloatNormalizationInput = int | float | np.integer | np.floating | np.ndarray
-_FloatNormalizationResult = int | FloatScalar | np.integer | np.ndarray
+_FloatNormalizationInput = RealScalar | np.ndarray
+_FloatNormalizationResult = IntegerScalar | FloatScalar | np.ndarray
 
 
 @overload
@@ -60,7 +64,7 @@ def _normalize_float(value: np.ndarray, *,
 
 
 @overload
-def _normalize_float(value: float | np.floating, *,
+def _normalize_float(value: FloatInput, *,
                      force_float: bool = False,
                      array_output: Literal[False] | None = None
                      ) -> FloatScalar: ...

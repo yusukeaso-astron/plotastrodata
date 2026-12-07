@@ -1,12 +1,12 @@
 import numpy as np
 
-from plotastrodata._type_utils import FloatScalar, _normalize_float
+from plotastrodata._type_utils import FloatInput, FloatScalar, _normalize_float
 from plotastrodata.matrix_utils import Mrot3d
 
 
-def obs2sys(xobs: float | np.floating | list[float] | np.ndarray,
-            yobs: float | np.floating | list[float] | np.ndarray,
-            zobs: float | np.floating | list[float] | np.ndarray,
+def obs2sys(xobs: FloatInput | list[float] | np.ndarray,
+            yobs: FloatInput | list[float] | np.ndarray,
+            zobs: FloatInput | list[float] | np.ndarray,
             pa: float = 0, incl: float = 0, phi0: float = 0, theta0: float = 90,
             polar: bool = False) -> np.ndarray:
     """Convert observed coordinates to system coordinates. In the system
@@ -59,9 +59,9 @@ def obs2sys(xobs: float | np.floating | list[float] | np.ndarray,
         return x
 
 
-def sys2obs(xsys: float | np.floating | list[float] | np.ndarray,
-            ysys: float | np.floating | list[float] | np.ndarray,
-            zsys: float | np.floating | list[float] | np.ndarray,
+def sys2obs(xsys: FloatInput | list[float] | np.ndarray,
+            ysys: FloatInput | list[float] | np.ndarray,
+            zsys: FloatInput | list[float] | np.ndarray,
             pa: float = 0, incl: float = 0, phi0: float = 0, theta0: float = 90,
             polar: bool = False) -> np.ndarray:
     """Convert system coordinates to observed coordinates. In the system
@@ -111,11 +111,11 @@ def sys2obs(xsys: float | np.floating | list[float] | np.ndarray,
     return x
 
 
-def polarvel2losvel(v_r: float | np.floating | np.ndarray,
-                    v_theta: float | np.floating | np.ndarray,
-                    v_phi: float | np.floating | np.ndarray,
-                    theta: float | np.floating | np.ndarray,
-                    phi: float | np.floating | np.ndarray,
+def polarvel2losvel(v_r: FloatInput | np.ndarray,
+                    v_theta: FloatInput | np.ndarray,
+                    v_phi: FloatInput | np.ndarray,
+                    theta: FloatInput | np.ndarray,
+                    phi: FloatInput | np.ndarray,
                     incl: float = 0, phi0: float = 0, theta0: float = 90
                     ) -> FloatScalar | np.ndarray:
     """Convert the polar velocities in the system's coordinates to the

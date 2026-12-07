@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Sequence
 
 from PIL import Image
 
-from plotastrodata._type_utils import RealScalar
+from plotastrodata._type_utils import PathInput, RealScalar
 from plotastrodata._validation_utils import (
     _is_finite_real_scalar,
     _is_positive_real_scalar,
@@ -24,7 +24,6 @@ if TYPE_CHECKING:
     from pypdf.generic import IndirectObject, StreamObject
 
 
-PathInput = str | PathLike[str]
 ScaleInput = Sequence[RealScalar] | Sequence[Sequence[RealScalar]] | None
 
 

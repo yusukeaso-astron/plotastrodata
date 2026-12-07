@@ -8,7 +8,13 @@ from matplotlib.figure import Figure
 from scipy import ndimage
 from scipy.interpolate import RegularGridInterpolator as RGI
 
-from plotastrodata._type_utils import FloatScalar, BeamInput, RealScalar, _normalize_float
+from plotastrodata._type_utils import (
+    BeamInput,
+    FloatScalar,
+    PathInput,
+    RealScalar,
+    _normalize_float,
+)
 from plotastrodata._validation_utils import (
     _is_uniform_spacing,
     _require_positive_real_scalar,
@@ -319,7 +325,7 @@ def RGIxyv(v: np.ndarray, y: np.ndarray, x: np.ndarray, data: np.ndarray,
 
 
 def close_figure(fig: Figure,
-                 savefig: dict | str | PathLike[str] | None = None,
+                 savefig: dict | PathInput | None = None,
                  show: bool = False, tight: bool = True) -> None:
     """Save, show, and close the figure.
 

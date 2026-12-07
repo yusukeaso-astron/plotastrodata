@@ -23,6 +23,13 @@ a separate payload with extended-precision values converted to float64;
 degrees in the relevant data frame. Gaussian convolution and deconvolution
 return this tuple; input helpers may accept broader containers.
 
+Shared input aliases in ``plotastrodata._type_utils`` are
+``IntegerScalar = int | np.integer``, ``FloatInput = float | np.floating``,
+and ``PathInput = str | os.PathLike[str]``. They describe accepted input
+types without performing validation or coercion. ``FloatInput`` includes
+ordinary NumPy floating scalars, while ``FloatScalar`` describes normalized
+floating outputs. Integer validation still rejects boolean values.
+
 Integer counts and input validation
 -----------------------------------
 

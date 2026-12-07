@@ -3,7 +3,6 @@ import re
 import warnings
 from dataclasses import dataclass, field
 from functools import wraps
-from os import PathLike
 from typing import (Any, Callable, Literal,
                     ParamSpec, TypedDict, TypeVar)
 
@@ -17,8 +16,11 @@ from scipy.signal import convolve
 from plotastrodata import const_utils as cu
 from plotastrodata._type_utils import (
     BeamInput,
+    FloatInput,
     FloatScalar,
     GaussianShape,
+    IntegerScalar,
+    PathInput,
     Position,
     RealScalar,
     ValidatedFloat,
@@ -167,7 +169,7 @@ def quadrantmean(data: np.ndarray, x: np.ndarray, y: np.ndarray,
 
 
 def filled2d(data: np.ndarray, x: np.ndarray, y: np.ndarray,
-             n: int | np.integer = 1,
+             n: IntegerScalar = 1,
              **kwargs: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Fill 2D data, 1D x, and 1D y by a factor of n using RGI.
 
@@ -219,7 +221,6 @@ def _is_data_list(value: Any) -> bool:
 # Field aliases also describe the per-dataset forms used internally by plotting.
 _T = TypeVar('_T')
 _PerDataset = _T | list[_T]
-_FitsPath = str | PathLike[str]
 _NoiseSpec = str | float | numbers.Number | None
 
 
@@ -298,7 +299,7 @@ class AstroData():
     y: np.ndarray | None = None
     v: np.ndarray | None = None
     beam: _PerDataset[BeamInput] = (None, None, None)
-    fitsimage: _PerDataset[_FitsPath | None] = None
+    fitsimage: _PerDataset[PathInput | None] = None
     Tb: _PerDataset[bool] = False
     sigma: _PerDataset[_NoiseSpec] = 'hist'
     center: _PerDataset[str | None] = 'common'
@@ -312,7 +313,7 @@ class AstroData():
     dy: int | FloatScalar | None = _internal_field()
     dv: int | FloatScalar | None = _internal_field()
     n: int = field(init=False, repr=False, compare=False)
-    fitsimage_org: _PerDataset[_FitsPath | None] = _internal_field()
+    fitsimage_org: _PerDataset[PathInput | None] = _internal_field()
     sigma_org: _PerDataset[_NoiseSpec] = _internal_field()
     beam_org: _PerDataset[BeamInput | None] = _internal_field()
     fitsheader: _PerDataset[Header | dict[str, Any] | None] = _internal_field()
@@ -352,7 +353,7 @@ class AstroData():
         self.beam_org = None
         self.fitsheader = None
 
-    def _binning_one(self, t: str, width: int | np.integer) -> None:
+    def _binning_one(self, t: str, width: IntegerScalar) -> None:
         width = int(width)
         grid = getattr(self, t)
         if width == 1:
@@ -388,8 +389,8 @@ class AstroData():
         setattr(self, dt, int(spacing) if isinstance(spacing, np.integer)
                 else _normalize_float(spacing))
 
-    def _prepare_binning(self, width: list[int | np.integer]
-                         | tuple[int | np.integer, ...] | np.ndarray
+    def _prepare_binning(self, width: list[IntegerScalar]
+                         | tuple[IntegerScalar, ...] | np.ndarray
                          ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Validate and clamp bin widths, returning data, shape, and factors.
 
@@ -411,8 +412,8 @@ class AstroData():
             print(f'width was changed to [{ws}].')
         return data4d, size, w
 
-    def binning(self, width: list[int | np.integer]
-                | tuple[int | np.integer, ...] | np.ndarray = [1, 1, 1]
+    def binning(self, width: list[IntegerScalar]
+                | tuple[IntegerScalar, ...] | np.ndarray = [1, 1, 1]
                 ) -> None:
         """Binning up neighboring pixels in the v, y, and x domain.
 
@@ -522,8 +523,8 @@ class AstroData():
         self.beam[1] = self.beam[0]
         self.beam[2] = 0
 
-    def deproject(self, pa: float | np.floating = 0,
-                  incl: float | np.floating = 0,
+    def deproject(self, pa: FloatInput = 0,
+                  incl: FloatInput = 0,
                   **kwargs: Any) -> None:
         """Exapnd by a factor of 1/cos(incl) in the direction of pa+90
         deg.
@@ -555,7 +556,7 @@ class AstroData():
             bmin_new = 1 / np.sqrt(alpha + Det)
             self.beam = np.array([bmaj_new, bmin_new, bpa_new])
 
-    def _fit_image(self, chan: int | np.integer | None) -> np.ndarray:
+    def _fit_image(self, chan: IntegerScalar | None) -> np.ndarray:
         if self.data.ndim == 2:
             if chan is not None:
                 raise ValueError('chan must be None when fitting a 2D image.')
@@ -569,7 +570,7 @@ class AstroData():
             raise ValueError('chan is outside the cube channel range.')
         return self.data[int(chan)]
 
-    def _fit_pixelperbeam(self) -> float | np.floating:
+    def _fit_pixelperbeam(self) -> FloatInput:
         if self.beam[0] is None or self.beam[1] is None:
             return 1.0
         sizes = np.asarray(self.beam[:2])
@@ -590,7 +591,7 @@ class AstroData():
               progressbar: bool = False,
               kwargs_fit: dict[str, Any] | None = None,
               kwargs_plotcorner: dict[str, Any] | None = None,
-              chan: int | np.integer | None = None) -> _Fit2DResult:
+              chan: IntegerScalar | None = None) -> _Fit2DResult:
         """Fit a given 2D model function to self.data.
 
         Requires finite, positive real scalar sigma; booleans and arrays are
@@ -636,7 +637,7 @@ class AstroData():
                                  ' the selected image shape.')
             return result
 
-        def logl(p: np.ndarray) -> float | np.floating:
+        def logl(p: np.ndarray) -> FloatInput:
             rss = np.nansum((evaluate(p) - d)**2)
             return -0.5 * rss / self.sigma**2 / pixelperbeam
 
@@ -726,7 +727,7 @@ class AstroData():
         return {'deconvolved': intrinsic, 'deconvolution_status': 'success'}
 
     @_need_multipixels
-    def gaussfit2d(self, chan: int | np.integer | None = None,
+    def gaussfit2d(self, chan: IntegerScalar | None = None,
                    *, progressbar: bool = False) -> _GaussFit2DResult:
         """Fit a 2D Gaussian function to self.data using
         fitting_utils.gaussfit2d(). With sigma=None, noise is estimated
@@ -944,7 +945,7 @@ class AstroData():
                 ellipse: list[RealScalar] | tuple[RealScalar, RealScalar, RealScalar]
                 | list[list[RealScalar] | tuple[RealScalar, RealScalar, RealScalar]]
                 | np.ndarray | None = None,
-                ninterp: int | np.integer = 1,
+                ninterp: IntegerScalar = 1,
                 flux: bool = False, gaussfit: bool = False
                 ) -> tuple[np.ndarray, np.ndarray, dict[str, list[np.ndarray]]]:
         """Get a list of line profiles at given spatial coordinates.
@@ -1007,7 +1008,7 @@ class AstroData():
         gfitres = self._gfit_profile(prof, gaussfit)
         return self.v, prof, gfitres
 
-    def rotate(self, pa: float | np.floating = 0, **kwargs: Any) -> None:
+    def rotate(self, pa: FloatInput = 0, **kwargs: Any) -> None:
         """Counter clockwise rotation with respect to the center.
 
         Args:
@@ -1021,9 +1022,9 @@ class AstroData():
                 self.beam = list(self.beam)
             self.beam[2] = _normalize_float(self.beam[2] + pa)
 
-    def slice(self, length: float | np.floating,
-              pa: float | np.floating = 0,
-              dx: float | np.floating | None = None, **kwargs: Any
+    def slice(self, length: FloatInput,
+              pa: FloatInput = 0,
+              dx: FloatInput | None = None, **kwargs: Any
               ) -> tuple[np.ndarray, np.ndarray]:
         """Get 1D slice with given a length and a position-angle.
 
@@ -1072,7 +1073,7 @@ class AstroData():
         return d
 
     def _put_header(self, h: Header | dict[str, Any], t: Literal['x', 'y', 'v'],
-                    crpix: int | np.integer, crval: RealScalar,
+                    crpix: IntegerScalar, crval: RealScalar,
                     cdelt: RealScalar | None = None) -> None:
         """Write axis values in the units already selected by the caller.
 
@@ -1089,7 +1090,7 @@ class AstroData():
         h[f'CRVAL{axis}'] = float(crval)
         h[f'CDELT{axis}'] = float(cdelt)
 
-    def _get_cvdv_in_freq(self, ck: int | np.integer
+    def _get_cvdv_in_freq(self, ck: IntegerScalar
                           ) -> tuple[FloatScalar, FloatScalar]:
         """Convert velocity reference and spacing, preserving scalar precision."""
         if self.v is None or self.dv is None:
@@ -1190,7 +1191,7 @@ class AstroData():
         return h
 
     @_need_multipixels
-    def writetofits(self, fitsimage: str | PathLike[str] = 'out.fits',
+    def writetofits(self, fitsimage: PathInput = 'out.fits',
                     header: Header | dict[str, Any] | None = None) -> None:
         """Write a single image or cube, overwriting an existing file.
 
@@ -1341,7 +1342,7 @@ class AstroFrame():
     ymin: ValidatedFloat | None = None
     dist: ValidatedFloat = 1.0
     center: str | None = None
-    fitsimage: str | PathLike[str] | None = None
+    fitsimage: PathInput | None = None
     xoff: ValidatedFloat = 0.0
     yoff: ValidatedFloat = 0.0
     vsys: ValidatedFloat = 0.0
@@ -1606,8 +1607,8 @@ class AstroFrame():
         d.fitsimage_org[i] = d.fitsimage[i]
         d.fitsimage[i] = None
 
-    def read(self, d: AstroData, xskip: int | np.integer = 1,
-             yskip: int | np.integer = 1) -> None:
+    def read(self, d: AstroData, xskip: IntegerScalar = 1,
+             yskip: IntegerScalar = 1) -> None:
         """Get data, grid, sigma, beam, and bunit from AstroData, which
         is a part of the input of add_color, add_contour, add_segment,
         and add_rgb.

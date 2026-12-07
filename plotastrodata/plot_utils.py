@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field, fields
-from os import PathLike
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Callable, Literal, TypedDict, TypeVar
@@ -18,7 +17,10 @@ if TYPE_CHECKING:
     from plotly.graph_objs import Layout
 
 from plotastrodata._type_utils import (
+    FloatInput,
     FloatScalar,
+    IntegerScalar,
+    PathInput,
     PositionPair,
     Positions,
     RealScalar,
@@ -54,10 +56,10 @@ FloatOrList = ValidatedFloat | list[ValidatedFloat]
 # Optional both as a whole setting and for individual per-stretch entries.
 OptionalFloatOrList = ValidatedFloat | list[ValidatedFloat | None] | None
 BeamPositions = list[ValidatedFloat] | list[list[ValidatedFloat] | None] | None
-IndexOrArray = int | np.integer | np.ndarray
+IndexOrArray = IntegerScalar | np.ndarray
 
 OverlayValues = RealScalar | RealSequence
-ChannelIndices = list[int | np.integer] | tuple[int | np.integer, ...] | np.ndarray
+ChannelIndices = list[IntegerScalar] | tuple[IntegerScalar, ...] | np.ndarray
 
 
 def _overlay_values(value: Any, count: int, name: str
@@ -88,7 +90,7 @@ def _positive_noise(value: Any, name: str) -> None:
 
 
 def _image_edges(grid: np.ndarray, name: str
-                 ) -> tuple[float | np.floating, float | np.floating]:
+                 ) -> tuple[FloatInput, FloatInput]:
     """Get pixel edges using the first interval as the spacing reference.
 
     Intermediate scalars and input arrays retain their precision.
@@ -228,8 +230,8 @@ def logcbticks(vmin: float = 1e-3, vmax: float = 1e3
 
 def get_figsize(xmin: float, xmax: float, ymin: float, ymax: float,
                 figsize: RealSequence | None = None,
-                ncols: int | np.integer = 1, nrows: int | np.integer = 1,
-                nchan: int | np.integer = 1
+                ncols: IntegerScalar = 1, nrows: IntegerScalar = 1,
+                nchan: IntegerScalar = 1
                 ) -> tuple[FloatScalar, FloatScalar] | RealSequence:
     """Get a nice figsize (tuple) with the given x and y ranges.
 
@@ -277,7 +279,7 @@ def get_figsize(xmin: float, xmax: float, ymin: float, ymax: float,
 
 
 def _get_gridwidth(mode: Literal['ra', 'dec'], rmax: float, cos_dec: float
-                   ) -> tuple[float | np.floating, int]:
+                   ) -> tuple[FloatInput, int]:
     if mode not in ('ra', 'dec'):
         raise ValueError("mode must be 'ra' or 'dec'.")
     _require_positive_real_scalar(rmax, 'rmax')
@@ -320,7 +322,7 @@ def _get_v(p: Any, v: RealSequence | None = None,
     return v
 
 
-def _get_nij2ch(nrows: int | np.integer = 1, ncols: int | np.integer = 1
+def _get_nij2ch(nrows: IntegerScalar = 1, ncols: IntegerScalar = 1
                 ) -> Callable[[IndexOrArray, IndexOrArray, IndexOrArray], int | np.ndarray]:
     _require_integer(nrows, 'nrows')
     _require_integer(ncols, 'ncols')
@@ -333,7 +335,7 @@ def _get_nij2ch(nrows: int | np.integer = 1, ncols: int | np.integer = 1
     return nij2ch
 
 
-def _get_ch2nij(nrows: int | np.integer = 1, ncols: int | np.integer = 1
+def _get_ch2nij(nrows: IntegerScalar = 1, ncols: IntegerScalar = 1
                 ) -> Callable[[IndexOrArray], tuple[int | np.ndarray,
                                                     int | np.ndarray,
                                                     int | np.ndarray]]:
@@ -353,7 +355,7 @@ def _get_ch2nij(nrows: int | np.integer = 1, ncols: int | np.integer = 1
 
 
 def _get_vskipfill(nv: int, v_org: np.ndarray, vskip: int,
-                   channelnumber: int | np.integer | None
+                   channelnumber: IntegerScalar | None
                    ) -> Callable[[np.ndarray, np.ndarray | None], np.ndarray]:
     """Return a 3D channel sampler, with shape (1, ny, nx) for a selection.
 
@@ -446,7 +448,7 @@ class Stretcher():
         value = getattr(self, name)
         return value[i] if isinstance(value, list) else value
 
-    def do(self, x: float | np.floating | RealSequence, i: int = 0
+    def do(self, x: FloatInput | RealSequence, i: int = 0
            ) -> int | FloatScalar | np.ndarray:
         """Stretch values; arrays (including 0D) remain arrays.
 
@@ -468,7 +470,7 @@ class Stretcher():
             return result.item()
         return result
 
-    def undo(self, x: float | np.floating | RealSequence, i: int = 0
+    def undo(self, x: FloatInput | RealSequence, i: int = 0
              ) -> int | FloatScalar | np.ndarray:
         """Invert do(), preserving arrays and extended-precision scalars."""
         st = self._parameter('stretch', i)
@@ -965,7 +967,7 @@ class _PanelLayout:
     animation: bool
 
 
-def _plan_panels(v: np.ndarray, pv: bool, channelnumber: int | np.integer | None,
+def _plan_panels(v: np.ndarray, pv: bool, channelnumber: IntegerScalar | None,
                  nrows: int, ncols: int) -> _PanelLayout:
     """Select an animation channel or pad the velocity grid for complete pages."""
     nv = len(v)
@@ -1102,11 +1104,11 @@ class PlotAstroData(AstroFrame):
     beam: ValidatedBeams
 
     def __init__(self,
-                 v: RealSequence | None = None, vskip: int | np.integer = 1,
-                 veldigit: int | np.integer = 2,
-                 restfreq: float | np.floating | None = None,
-                 channelnumber: int | np.integer | None = None,
-                 nrows: int | np.integer = 4, ncols: int | np.integer = 6,
+                 v: RealSequence | None = None, vskip: IntegerScalar = 1,
+                 veldigit: IntegerScalar = 2,
+                 restfreq: FloatInput | None = None,
+                 channelnumber: IntegerScalar | None = None,
+                 nrows: IntegerScalar = 4, ncols: IntegerScalar = 6,
                  fontsize: float | None = None,
                  nancolor: str | tuple[float, ...] = 'w', dpi: float = 256,
                  figsize: RealSequence | None = None,
@@ -1199,8 +1201,8 @@ class PlotAstroData(AstroFrame):
         return (d.data, d.x, d.y, d.v, d.sigma, d.bunit,
                 self._kw, singlepix)
 
-    def _validchan(self, include_chan: list[int | np.integer]
-                   | tuple[int | np.integer, ...] | np.ndarray | None
+    def _validchan(self, include_chan: list[IntegerScalar]
+                   | tuple[IntegerScalar, ...] | np.ndarray | None
                    ) -> np.ndarray:
         """Return axes indices; None includes every available channel."""
         chans = (self.allchan if include_chan is None
@@ -1733,10 +1735,10 @@ class PlotAstroData(AstroFrame):
         return amp, ang
 
     def add_segment(self,
-                    ampfits: str | PathLike[str] | None = None,
-                    angfits: str | PathLike[str] | None = None,
-                    Ufits: str | PathLike[str] | None = None,
-                    Qfits: str | PathLike[str] | None = None,
+                    ampfits: PathInput | None = None,
+                    angfits: PathInput | None = None,
+                    Ufits: PathInput | None = None,
+                    Qfits: PathInput | None = None,
                     amp: np.ndarray | None = None,
                     ang: np.ndarray | None = None,
                     stU: np.ndarray | None = None,
@@ -2003,7 +2005,7 @@ class PlotAstroData(AstroFrame):
     def set_axis_radec(self, center: str | None = None,
                        xlabel: str | None = None,
                        ylabel: str | None = None,
-                       nticksminor: int | np.integer = 2,
+                       nticksminor: IntegerScalar = 2,
                        grid: dict | bool | None = None,
                        title: dict[str, Any] | str | None = None
                        ) -> None:
@@ -2065,7 +2067,7 @@ class PlotAstroData(AstroFrame):
                          xticksminor, yticksminor, grid)
         self._set_axis_shared(pa2=pa2, title=title)
 
-    def savefig(self, filename: str | PathLike[str] | None = None,
+    def savefig(self, filename: PathInput | None = None,
                 show: bool = False, **kwargs: Any) -> None:
         """Use savefig of matplotlib.
 
@@ -2138,12 +2140,12 @@ def _get_ylabel_profile(_kw: dict[str, Any], Tb: bool, flux: bool,
     return bunit
 
 
-def _prep_plotprofile(width: int | np.integer,
+def _prep_plotprofile(width: IntegerScalar,
                       coords: str | list[str] | tuple[str, ...]
                       | np.ndarray | None,
                       xlist: RealSequence | None,
                       ylist: RealSequence | None,
-                      ellipse: ProfileEllipses, ninterp: int | np.integer,
+                      ellipse: ProfileEllipses, ninterp: IntegerScalar,
                       flux: bool, gaussfit: bool, _kw: dict[str, Any]
                       ) -> tuple[np.ndarray, np.ndarray,
                                  dict[str, list[np.ndarray]],
@@ -2203,7 +2205,7 @@ def _validate_figax(fig: Figure | None, ax: Axes | None) -> None:
 
 
 def _set_figax_plotprofile(fig: Figure | None, ax: Axes | None,
-                           nrows: int | np.integer, ncols: int | np.integer,
+                           nrows: IntegerScalar, ncols: IntegerScalar,
                            nprof: int) -> tuple[Figure, np.ndarray]:
     _validate_figax(fig, ax)
     _require_integer(ncols, 'ncols')
@@ -2230,18 +2232,18 @@ def plotprofile(coords: str | list[str] | tuple[str, ...]
                 xlist: RealSequence | None = None,
                 ylist: RealSequence | None = None,
                 ellipse: ProfileEllipses = None,
-                ninterp: int | np.integer = 1,
-                flux: bool = False, width: int | np.integer = 1,
+                ninterp: IntegerScalar = 1,
+                flux: bool = False, width: IntegerScalar = 1,
                 gaussfit: bool = False,
                 gauss_kwargs: dict[str, Any] | None = None,
                 title: list[str | dict[str, Any]]
                 | tuple[str | dict[str, Any], ...] | None = None,
                 text: list[dict[str, Any]] | tuple[dict[str, Any], ...]
                 | None = None,
-                nrows: int | np.integer = 0, ncols: int | np.integer = 1,
+                nrows: IntegerScalar = 0, ncols: IntegerScalar = 1,
                 fig: Figure | None = None, ax: Axes | None = None,
                 getfigax: bool = False,
-                savefig: dict[str, Any] | str | PathLike[str] | None = None,
+                savefig: dict[str, Any] | PathInput | None = None,
                 show: bool = False,
                 **kwargs: Any) -> tuple[Figure, np.ndarray] | None:
     """Plot line profiles extracted from a spectral cube.
@@ -2356,10 +2358,10 @@ def plotprofile(coords: str | list[str] | tuple[str, ...]
 
 def plotslice(length: RealScalar, dx: RealScalar | None = None,
               pa: RealScalar = 0,
-              txtfile: str | PathLike[str] | None = None,
+              txtfile: PathInput | None = None,
               fig: Figure | None = None, ax: Axes | None = None,
               getfigax: bool = False,
-              savefig: str | PathLike[str] | dict[str, Any] | None = None,
+              savefig: PathInput | dict[str, Any] | None = None,
               show: bool = False,
               **kwargs: Any) -> tuple[Figure, Axes] | None:
     """Plot a one-dimensional spatial slice through a 2D map.
@@ -2663,7 +2665,7 @@ def _surface_traces(measure: ModuleType, cube: _SurfaceCube,
 
 
 def _export_plot3d(go: ModuleType, data: list[dict[str, Any]],
-                   layout: dict[str, Any], outname: str | PathLike[str],
+                   layout: dict[str, Any], outname: PathInput,
                    show: bool) -> None:
     """Write HTML using a separate payload that narrows extended precision."""
     fig = go.Figure(data=_plotly_values(data, exporting=True),
@@ -2679,7 +2681,7 @@ def plot3d(levels: RealSequence = (3, 6, 12),
            xlabel: str = 'R.A. (arcsec)',
            ylabel: str = 'Dec. (arcsec)',
            vlabel: str = 'Velocity (km/s)',
-           xskip: int | np.integer = 1, yskip: int | np.integer = 1,
+           xskip: IntegerScalar = 1, yskip: IntegerScalar = 1,
            eye_p: RealScalar = 0, eye_i: RealScalar = 180,
            xplus: dict[str, Any] | None = None,
            xminus: dict[str, Any] | None = None,
@@ -2687,7 +2689,7 @@ def plot3d(levels: RealSequence = (3, 6, 12),
            yminus: dict[str, Any] | None = None,
            vplus: dict[str, Any] | None = None,
            vminus: dict[str, Any] | None = None,
-           outname: str | PathLike[str] = 'plot3d', show: bool = False,
+           outname: PathInput = 'plot3d', show: bool = False,
            return_data_layout: bool = False,
            **kwargs: Any) -> _Plot3DResult | None:
     """Create an interactive Plotly 3D isosurface visualization of a

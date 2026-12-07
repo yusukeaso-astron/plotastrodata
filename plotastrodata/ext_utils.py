@@ -5,7 +5,12 @@ from typing import Any
 import numpy as np
 
 from plotastrodata import const_utils as cu
-from plotastrodata._type_utils import FloatScalar, _normalize_float
+from plotastrodata._type_utils import (
+    FloatInput,
+    FloatScalar,
+    IntegerScalar,
+    _normalize_float,
+)
 from plotastrodata._validation_utils import _require_integer
 
 
@@ -46,8 +51,8 @@ def runpython(filename: str, check: bool = True,
     return subprocess.run(['python', filename], check=check, **kwargs)
 
 
-def BnuT(T: float | np.floating | np.ndarray = 30,
-         nu: float | np.floating | np.ndarray = 230e9
+def BnuT(T: FloatInput | np.ndarray = 30,
+         nu: FloatInput | np.ndarray = 230e9
          ) -> FloatScalar | np.ndarray:
     """Planck function.
 
@@ -68,8 +73,8 @@ def BnuT(T: float | np.floating | np.ndarray = 30,
     return _normalize_float(result, force_float=True, array_output=array_output)
 
 
-def JnuT(T: float | np.floating | np.ndarray = 30,
-         nu: float | np.floating | np.ndarray = 230e9
+def JnuT(T: FloatInput | np.ndarray = 30,
+         nu: FloatInput | np.ndarray = 230e9
          ) -> FloatScalar | np.ndarray:
     """Brightness templerature from the Planck function.
 
@@ -90,8 +95,8 @@ def JnuT(T: float | np.floating | np.ndarray = 30,
     return _normalize_float(result, force_float=True, array_output=array_output)
 
 
-def costaper(shape: tuple[int | np.integer, ...],
-             npix: int | np.integer = 0
+def costaper(shape: tuple[IntegerScalar, ...],
+             npix: IntegerScalar = 0
              ) -> np.ndarray:
     """Return a separable cosine window with a 1D or 2D shape.
 

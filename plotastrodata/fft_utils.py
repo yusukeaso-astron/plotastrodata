@@ -1,10 +1,14 @@
-from os import PathLike
 from typing import Callable
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from plotastrodata._type_utils import _normalize_float
+from plotastrodata._type_utils import (
+    FloatInput,
+    IntegerScalar,
+    PathInput,
+    _normalize_float,
+)
 from plotastrodata._validation_utils import _require_integer
 from plotastrodata.fits_utils import fits2data
 from plotastrodata.other_utils import close_figure
@@ -116,7 +120,7 @@ def fftcentering2(f: np.ndarray,
 
 
 def _ifft_xsize(nfreq: int, u: np.ndarray | None, dx: float,
-                rfft: bool, nx: int | np.integer | None) -> int:
+                rfft: bool, nx: IntegerScalar | None) -> int:
     """Resolve inverse-transform length without resizing the spectrum."""
     if nfreq < 2:
         raise ValueError('Inverse centering requires at least'
@@ -144,7 +148,7 @@ def ifftcentering(F: np.ndarray, u: np.ndarray | None = None,
                   xcenter: float = 0, x0: float | None = None,
                   dx: float = 1,
                   outreal: bool = False, rfft: bool = False, *,
-                  nx: int | np.integer | None = None
+                  nx: IntegerScalar | None = None
                   ) -> tuple[np.ndarray, np.ndarray]:
     """inverse FFT with the phase referring to a specific point.
 
@@ -202,7 +206,7 @@ def ifftcentering2(F: np.ndarray,
                    x0: float | None = None, y0: float | None = None,
                    dx: float = 1, dy: float = 1,
                    outreal: bool = False, rfft: bool = False, *,
-                   nx: int | np.integer | None = None
+                   nx: IntegerScalar | None = None
                    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """inverse FFT with the phase referring to a specific point.
 
@@ -411,7 +415,7 @@ def zeropadding(f: np.ndarray, x: np.ndarray, y: np.ndarray,
     return fnew, xnew, ynew
 
 
-def fftfits(fitsimage: str | PathLike[str],
+def fftfits(fitsimage: PathInput,
             center: str | None = None, lam: float = 1,
             xlim: list[float] | tuple[float, float] | np.ndarray | None = None,
             ylim: list[float] | tuple[float, float] | np.ndarray | None = None,
@@ -463,8 +467,8 @@ def fftfits(fitsimage: str | PathLike[str],
 
 
 def findindex(u: np.ndarray | None = None, v: np.ndarray | None = None,
-              uobs: float | np.floating | np.ndarray | None = None,
-              vobs: float | np.floating | np.ndarray | None = None
+              uobs: FloatInput | np.ndarray | None = None,
+              vobs: FloatInput | np.ndarray | None = None
               ) -> int | np.ndarray | None:
     """Return nearest grid indices for scalar or array observations.
 
@@ -474,7 +478,7 @@ def findindex(u: np.ndarray | None = None, v: np.ndarray | None = None,
     are Python integers; array indices retain their array form.
     """
     def indices(grid: np.ndarray | None,
-                observed: float | np.floating | np.ndarray | None,
+                observed: FloatInput | np.ndarray | None,
                 name: str) -> int | np.ndarray | None:
         if observed is None:
             return None
@@ -496,14 +500,14 @@ def findindex(u: np.ndarray | None = None, v: np.ndarray | None = None,
     return idx_u if idx_u is not None else idx_v
 
 
-def fftfitssample(fitsimage: str | PathLike[str], center: str | None = None,
-                  index_u: int | np.integer | np.ndarray | None = None,
-                  index_v: int | np.integer | np.ndarray | None = None,
+def fftfitssample(fitsimage: PathInput, center: str | None = None,
+                  index_u: IntegerScalar | np.ndarray | None = None,
+                  index_v: IntegerScalar | np.ndarray | None = None,
                   xlim: list[float] | tuple[float, float] | np.ndarray | None = None,
                   ylim: list[float] | tuple[float, float] | np.ndarray | None = None,
                   getindex: bool = False,
-                  u_sample: float | np.floating | np.ndarray | None = None,
-                  v_sample: float | np.floating | np.ndarray | None = None
+                  u_sample: FloatInput | np.ndarray | None = None,
+                  v_sample: FloatInput | np.ndarray | None = None
                   ) -> np.ndarray | complex | np.clongdouble:
     """Find indices or the visibilities on them from an image FITS file.
 

@@ -1,5 +1,4 @@
 import numbers
-from os import PathLike
 from typing import Any, Callable
 
 import numpy as np
@@ -7,7 +6,12 @@ from astropy import units, wcs
 from astropy.io import fits
 
 from plotastrodata import const_utils as cu
-from plotastrodata._type_utils import FloatScalar, _normalize_float
+from plotastrodata._type_utils import (
+    FloatInput,
+    FloatScalar,
+    PathInput,
+    _normalize_float,
+)
 from plotastrodata._validation_utils import (
     _is_positive_real_scalar,
     _require_positive_real_scalar,
@@ -19,12 +23,12 @@ from plotastrodata.other_utils import RGIxy, isdeg, trim
 
 
 def _jy2k_metadata(header: fits.Header | dict[str, Any] | None,
-                   bmaj: float | np.floating | None,
-                   bmin: float | np.floating | None,
-                   restfreq: float | np.floating | None
-                   ) -> tuple[float | np.floating | None,
-                              float | np.floating | None,
-                              float | np.floating | None]:
+                   bmaj: FloatInput | None,
+                   bmin: FloatInput | None,
+                   restfreq: FloatInput | None
+                   ) -> tuple[FloatInput | None,
+                              FloatInput | None,
+                              FloatInput | None]:
     """Resolve beam sizes in arcsec and frequency in Hz without narrowing.
 
     Header beam/pixel metadata overrides supplied sizes. RESTFRQ overrides
@@ -50,9 +54,9 @@ def _jy2k_metadata(header: fits.Header | dict[str, Any] | None,
 
 
 def Jy2K(header: fits.Header | dict[str, Any] | None = None,
-         bmaj: float | np.floating | None = None,
-         bmin: float | np.floating | None = None,
-         restfreq: float | np.floating | None = None
+         bmaj: FloatInput | None = None,
+         bmin: FloatInput | None = None,
+         restfreq: FloatInput | None = None
          ) -> FloatScalar:
     """Calculate a conversion factor in the unit of K/Jy.
 
@@ -97,7 +101,7 @@ class FitsData:
     Args:
         fitsimage (str or os.PathLike): Input FITS file name.
     """
-    def __init__(self, fitsimage: str | PathLike[str]) -> None:
+    def __init__(self, fitsimage: PathInput) -> None:
         self.fitsimage = fitsimage
 
     def gen_hdu(self) -> None:
@@ -207,7 +211,7 @@ class FitsData:
 
     def gen_data(self, Tb: bool = False, log: bool = False,
                  drop: bool = True,
-                 restfreq: float | np.floating | None = None
+                 restfreq: FloatInput | None = None
                  ) -> None:
         """Generate data, which may be brightness temperature.
 
@@ -350,7 +354,7 @@ class FitsData:
 
         return wrapper(0), wrapper(1)
 
-    def _get_genv(self, restfreq: float | np.floating | None, vsys: float,
+    def _get_genv(self, restfreq: FloatInput | None, vsys: float,
                   pv: bool) -> Callable[[np.ndarray | None], None]:
         h = self.header
 
@@ -399,7 +403,7 @@ class FitsData:
         return s
 
     def gen_grid(self, center: str | None = None, dist: float = 1.,
-                 restfreq: float | np.floating | None = None, vsys: float = 0.,
+                 restfreq: FloatInput | None = None, vsys: float = 0.,
                  pv: bool = False) -> None:
         """Generate grids relative to the center and vsys.
 
@@ -481,10 +485,10 @@ class FitsData:
         self.x, self.y, self.v = grid
 
 
-def fits2data(fitsimage: str | PathLike[str],
+def fits2data(fitsimage: PathInput,
               Tb: bool = False, log: bool = False, dist: float = 1.,
               sigma: float | numbers.Number | str | None = None,
-              restfreq: float | np.floating | None = None,
+              restfreq: FloatInput | None = None,
               center: str | None = None,
               vsys: float = 0., pv: bool = False, **kwargs: Any
               ) -> tuple[np.ndarray, tuple[np.ndarray | None,
@@ -527,7 +531,7 @@ def fits2data(fitsimage: str | PathLike[str],
 
 
 def data2fits(d: np.ndarray, h: dict[str, Any] | fits.Header = {},
-              templatefits: str | PathLike[str] | None = None,
+              templatefits: PathInput | None = None,
               fitsimage: str = 'test') -> None:
     """Make a fits file from a N-D array.
 

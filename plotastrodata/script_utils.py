@@ -6,10 +6,11 @@ from astropy.io import fits
 from astropy.wcs import WCS
 from astropy.wcs.utils import proj_plane_pixel_scales
 
+from plotastrodata._type_utils import PathInput
 from plotastrodata.analysis_utils import AstroData, AstroFrame
 
 
-def _validate_fits_image(fitsimage: str | Path, *, ndim: int = 2) -> None:
+def _validate_fits_image(fitsimage: PathInput, *, ndim: int = 2) -> None:
     """Validate the header of a primary-HDU RA/Dec image or spectral cube.
 
     Internal callers use ndim=2 for an image or ndim=3 for a cube.
@@ -55,8 +56,8 @@ def _write_script(source: str, output: Path, *, overwrite: bool = False
         stream.write(source)
 
 
-def generate_image_script(fitsimage: str | Path,
-                          output: str | Path | None = None,
+def generate_image_script(fitsimage: PathInput,
+                          output: PathInput | None = None,
                           *, overwrite: bool = False) -> Path:
     """Write an editable noise, Gaussian-fit, and 2D image plotting script.
 
@@ -68,10 +69,10 @@ def generate_image_script(fitsimage: str | Path,
     and PlotAstroData APIs directly, following example.py.
 
     Args:
-        fitsimage (str | Path): A primary-HDU RA/Dec image with at least
+        fitsimage (PathInput): A primary-HDU RA/Dec image with at least
             two pixels on each spatial axis. Any higher axes must be singleton.
             Noise and range estimation assume PB-corrected intensities.
-        output (str | Path | None): Script path with a .py suffix. Defaults
+        output (PathInput | None): Script path with a .py suffix. Defaults
             to <input stem>_image.py in the current working directory.
             Relative paths are resolved at generation time.
         overwrite (bool): Allow replacing an existing script. Defaults to
@@ -155,8 +156,8 @@ p.savefig({str(output.with_suffix('.png'))!r}, show=False)
     return output
 
 
-def generate_cube_script(fitsimage: str | Path,
-                         output: str | Path | None = None,
+def generate_cube_script(fitsimage: PathInput,
+                         output: PathInput | None = None,
                          *, overwrite: bool = False) -> Path:
     """Write noise, line-profile, channel-map, and moment-map plotting code.
 
@@ -168,13 +169,13 @@ def generate_cube_script(fitsimage: str | Path,
     not execute the generated script or modify the input FITS file.
 
     Args:
-        fitsimage (str | Path): Primary-HDU RA/Dec spectral cube with at least
+        fitsimage (PathInput): Primary-HDU RA/Dec spectral cube with at least
             two pixels on each spatial axis and two frequency or velocity
             channels on axis 3, in Hz, m/s, or km/s. Higher axes must be
             singleton. Noise and range estimation assume PB-corrected
             intensities. Running the generated flux profile assumes Jy/beam
             intensities and requires a complete beam and spatial pixel sizes.
-        output (str | Path | None): Script path with a .py suffix. Defaults
+        output (PathInput | None): Script path with a .py suffix. Defaults
             to <input stem>_cube.py in the current working directory.
             Relative input and output paths are resolved at generation time.
         overwrite (bool): Permit replacing an existing script. Defaults to

@@ -15,7 +15,12 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from plotastrodata._type_utils import (
-    FloatScalar, GaussianShape, RealSequence, _normalize_float
+    FloatInput,
+    FloatScalar,
+    GaussianShape,
+    IntegerScalar,
+    RealSequence,
+    _normalize_float,
 )
 from plotastrodata._validation_utils import _require_integer
 from plotastrodata.matrix_utils import Mrot, dot2d
@@ -41,10 +46,10 @@ bar = None
 global_progressbar = True
 
 
-def _validate_mcmc_run(nwalkersperdim: int | np.integer,
-                       ntemps: int | np.integer, nsteps: int | np.integer,
-                       nburnin: int | np.integer, ntry: int | np.integer,
-                       ncores: int | np.integer) -> None:
+def _validate_mcmc_run(nwalkersperdim: IntegerScalar,
+                       ntemps: IntegerScalar, nsteps: IntegerScalar,
+                       nburnin: IntegerScalar, ntry: IntegerScalar,
+                       ncores: IntegerScalar) -> None:
     """Check run lengths and resource counts before sampling setup."""
     _require_integer(nsteps, 'nsteps')
     _require_integer(nburnin, 'nburnin', minimum=0)
@@ -59,8 +64,8 @@ def _gaussian_log_likelihood(x: np.ndarray, model: Callable,
                              xdata: np.ndarray | list[np.ndarray]
                              | tuple[np.ndarray, ...],
                              ydata: np.ndarray,
-                             sigma: float | np.floating | np.ndarray
-                             ) -> float | np.floating:
+                             sigma: FloatInput | np.ndarray
+                             ) -> FloatInput:
     """Evaluate the likelihood without normalizing intermediate scalars."""
     chi2 = np.sum((ydata - model(xdata, *x))**2 / sigma**2)
     return -0.5 * chi2
@@ -69,7 +74,7 @@ def _gaussian_log_likelihood(x: np.ndarray, model: Callable,
 def _bounded_log_probability(x: np.ndarray, log_likelihood: Callable,
                              bounds: np.ndarray,
                              update_progress: bool = False
-                             ) -> float | np.floating:
+                             ) -> FloatInput:
     """Combine prior and likelihood without converting callback results."""
     if update_progress:
         bar.update(1)
@@ -165,7 +170,7 @@ class EmceeCorner():
                  xdata: np.ndarray | list[np.ndarray] | tuple[np.ndarray, ...]
                  | None = None,
                  ydata: np.ndarray | None = None,
-                 sigma: float | np.floating | np.ndarray = 1,
+                 sigma: FloatInput | np.ndarray = 1,
                  progressbar: bool = False,
                  percent: list = [16, 84]) -> None:
         global global_bounds, global_progressbar
@@ -281,11 +286,11 @@ class EmceeCorner():
         phigh = np.percentile(s, self.percent[1], axis=0)
         return plow, pmid, phigh
 
-    def fit(self, nwalkersperdim: int | np.integer = 2,
-            ntemps: int | np.integer = 1, nsteps: int | np.integer = 1000,
-            nburnin: int | np.integer = 500, ntry: int | np.integer = 1,
+    def fit(self, nwalkersperdim: IntegerScalar = 2,
+            ntemps: IntegerScalar = 1, nsteps: IntegerScalar = 1000,
+            nburnin: IntegerScalar = 500, ntry: IntegerScalar = 1,
             pos0: np.ndarray | None = None,
-            savechain: str | None = None, ncores: int | np.integer = 1,
+            savechain: str | None = None, ncores: IntegerScalar = 1,
             grcheck: bool = False, pt: bool = False) -> None:
         """Perform MCMC fitting with emcee, or ptemcee for parallel tempering.
 
@@ -761,7 +766,7 @@ def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
     return _combine_gaussians(observed, kernel, subtract=True)
 
 
-def gaussian1d(x: np.ndarray | float | np.floating,
+def gaussian1d(x: np.ndarray | FloatInput,
                amplitude: float, xo: float, fwhm: float,
                ) -> FloatScalar | np.ndarray:
     """One dimensional Gaussian function.
@@ -817,7 +822,7 @@ def gaussian2d(xy: np.ndarray | list[float | np.ndarray]
 
 
 def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
-               sigma: float | np.floating | np.ndarray | None = None,
+               sigma: FloatInput | np.ndarray | None = None,
                show: bool = False, progressbar: bool = False,
                **kwargs: Any) -> dict:
     """Gaussian fitting to a pair of 1D arrays.
@@ -830,7 +835,7 @@ def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
     Args:
         xdata (np.ndarray): ydata is compared with Gauss(xdata).
         ydata (np.ndarray): ydata is compared with Gauss(xdata).
-        sigma (float | np.floating | np.ndarray | None): Noise level of ydata.
+        sigma (FloatInput | np.ndarray | None): Noise level of ydata.
             Defaults to None: print a notice and estimate sigma from the
             residuals of an initial fit.
         show (bool, optional): True means to show the best-fit
@@ -889,7 +894,7 @@ def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
 
 
 def gaussfit2d(xdata: np.ndarray, ydata: np.ndarray, zdata: np.ndarray,
-               sigma: float | np.floating | np.ndarray | None = None,
+               sigma: FloatInput | np.ndarray | None = None,
                show: bool = False, progressbar: bool = False,
                **kwargs: Any) -> dict:
     """Fit a two-dimensional Gaussian to zdata on the xdata/ydata grid.
@@ -901,7 +906,7 @@ def gaussfit2d(xdata: np.ndarray, ydata: np.ndarray, zdata: np.ndarray,
         xdata (np.ndarray): zdata is compared with Gauss(xdata, ydata).
         ydata (np.ndarray): zdata is compared with Gauss(xdata, ydata).
         zdata (np.ndarray): zdata is compared with Gauss(xdata, ydata).
-        sigma (float | np.floating | np.ndarray | None): Noise level of zdata.
+        sigma (FloatInput | np.ndarray | None): Noise level of zdata.
             Defaults to None: print a notice and estimate sigma from the
             residuals of an initial fit.
         show (bool, optional): True means to show the best-fit
