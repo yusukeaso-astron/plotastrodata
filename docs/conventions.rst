@@ -17,6 +17,12 @@ Internal calculations need no scalar normalization. Plotly HTML export uses
 a separate payload with extended-precision values converted to float64;
 ``plot3d(return_data_layout=True)`` preserves their in-memory precision.
 
+``GaussianShape`` in ``plotastrodata._type_utils`` is
+``tuple[FloatScalar, FloatScalar, FloatScalar]``, ordered as
+``(major_fwhm, minor_fwhm, position_angle)``. The position angle is in
+degrees in the relevant data frame. Gaussian convolution and deconvolution
+return this tuple; input helpers may accept broader containers.
+
 Integer counts and input validation
 -----------------------------------
 

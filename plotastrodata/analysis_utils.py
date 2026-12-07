@@ -18,6 +18,7 @@ from plotastrodata import const_utils as cu
 from plotastrodata._type_utils import (
     BeamInput,
     FloatScalar,
+    GaussianShape,
     Position,
     RealScalar,
     ValidatedFloat,
@@ -232,7 +233,7 @@ class _Fit2DResult(TypedDict):
 
 
 class _GaussianDeconvolutionResult(TypedDict):
-    deconvolved: tuple[FloatScalar, FloatScalar, FloatScalar] | None
+    deconvolved: GaussianShape | None
     deconvolution_status: Literal['success', 'unresolved',
                                   'missing_beam', 'unsupported_pv']
 
@@ -747,8 +748,8 @@ class AstroData():
             conversion to sky coordinates. All these observed-fit outputs
             retain their observed-fit meaning. Deconvolution is always
             attempted for spatial images and cube channels using self.beam.
-            The deconvolved result is a (major FWHM, minor FWHM, PA) tuple
-            or None; deconvolution_status is success, unresolved (no Gaussian
+            The deconvolved result is a GaussianShape tuple
+            (major FWHM, minor FWHM, PA) or None; deconvolution_status is success, unresolved (no Gaussian
             solution), missing_beam (any beam entry is None), or unsupported_pv.
             Successful zero-width limiting solutions are allowed. Scalars are
             Python floats, preserving extended-precision NumPy floating

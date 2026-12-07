@@ -14,7 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
 
-from plotastrodata._type_utils import FloatScalar, RealSequence, _normalize_float
+from plotastrodata._type_utils import (
+    FloatScalar, GaussianShape, RealSequence, _normalize_float
+)
 from plotastrodata._validation_utils import _require_integer
 from plotastrodata.matrix_utils import Mrot, dot2d
 from plotastrodata.other_utils import close_figure
@@ -666,7 +668,7 @@ def _gaussian_shape(value: RealSequence, name: str) -> np.ndarray:
 
 def _combine_gaussians(first: RealSequence, second: RealSequence,
                        subtract: bool
-                       ) -> tuple[FloatScalar, FloatScalar, FloatScalar]:
+                       ) -> GaussianShape:
     """Combine squared FWHM matrices through their trace and anisotropy."""
     g1 = _gaussian_shape(first, 'observed' if subtract else 'gaussian1')
     g2 = _gaussian_shape(second, 'kernel' if subtract else 'gaussian2')
@@ -702,7 +704,7 @@ def _combine_gaussians(first: RealSequence, second: RealSequence,
 
 
 def gaussian_convolve(gaussian1: RealSequence, gaussian2: RealSequence
-                      ) -> tuple[FloatScalar, FloatScalar, FloatScalar]:
+                      ) -> GaussianShape:
     """Return the shape of the convolution of two centered Gaussians.
 
     Args:
@@ -717,7 +719,7 @@ def gaussian_convolve(gaussian1: RealSequence, gaussian2: RealSequence
             display flips have no effect.
 
     Returns:
-        tuple: (major FWHM, minor FWHM, PA), with major >= minor and
+        GaussianShape: (major FWHM, minor FWHM, PA), with major >= minor and
         PA in [-90, 90). Circular results use PA=0, including shapes whose
         anisotropy is within numerical tolerance. Scalars are Python floats,
         except that extended-precision NumPy floating scalars are preserved.
@@ -732,7 +734,7 @@ def gaussian_convolve(gaussian1: RealSequence, gaussian2: RealSequence
 
 
 def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
-                        ) -> tuple[FloatScalar, FloatScalar, FloatScalar]:
+                        ) -> GaussianShape:
     """Return the Gaussian shape that convolved with kernel gives observed.
 
     Args:
@@ -742,7 +744,7 @@ def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
             conventions, including support for reversed widths and zeros.
 
     Returns:
-        tuple: Intrinsic (major FWHM, minor FWHM, PA), ordered and normalized
+        GaussianShape: Intrinsic (major FWHM, minor FWHM, PA), ordered and normalized
         as in gaussian_convolve. Ordinary scalars are Python floats;
         extended-precision NumPy floating scalars are preserved. Zero widths
         are allowed. Circular and all-zero results use PA=0. Small negative

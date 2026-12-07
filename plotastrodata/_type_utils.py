@@ -15,6 +15,9 @@ from pydantic import WrapValidator
 # Computed floating scalars preserve extended precision.
 FloatScalar = float | np.longdouble
 
+# Major/minor FWHM and position angle in degrees, in the relevant data frame.
+GaussianShape = tuple[FloatScalar, FloatScalar, FloatScalar]
+
 # Shared input types; validated settings are separate from uncoerced inputs.
 RealScalar = int | float | np.floating | np.integer
 RealSequence = list[RealScalar] | tuple[RealScalar, ...] | np.ndarray
