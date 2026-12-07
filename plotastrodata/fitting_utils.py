@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
 
-from plotastrodata._type_utils import RealSequence, _normalize_float
+from plotastrodata._type_utils import FloatScalar, RealSequence, _normalize_float
 from plotastrodata._validation_utils import _require_integer
 from plotastrodata.matrix_utils import Mrot, dot2d
 from plotastrodata.other_utils import close_figure
@@ -623,7 +623,7 @@ class EmceeCorner():
         del self.levels
         close_figure(fig, savefig, show, tight=False)
 
-    def getDNSevidence(self, **kwargs: Any) -> dict[str, float | np.longdouble]:
+    def getDNSevidence(self, **kwargs: Any) -> dict[str, FloatScalar]:
         """Calculate the Bayesian evidence for a model using dynamic
         nested sampling through dynesty. Evidence and error are Python
         floats unless extended-precision scalar results must be preserved.
@@ -666,9 +666,7 @@ def _gaussian_shape(value: RealSequence, name: str) -> np.ndarray:
 
 def _combine_gaussians(first: RealSequence, second: RealSequence,
                        subtract: bool
-                       ) -> tuple[float | np.longdouble,
-                                  float | np.longdouble,
-                                  float | np.longdouble]:
+                       ) -> tuple[FloatScalar, FloatScalar, FloatScalar]:
     """Combine squared FWHM matrices through their trace and anisotropy."""
     g1 = _gaussian_shape(first, 'observed' if subtract else 'gaussian1')
     g2 = _gaussian_shape(second, 'kernel' if subtract else 'gaussian2')
@@ -704,9 +702,7 @@ def _combine_gaussians(first: RealSequence, second: RealSequence,
 
 
 def gaussian_convolve(gaussian1: RealSequence, gaussian2: RealSequence
-                      ) -> tuple[float | np.longdouble,
-                                 float | np.longdouble,
-                                 float | np.longdouble]:
+                      ) -> tuple[FloatScalar, FloatScalar, FloatScalar]:
     """Return the shape of the convolution of two centered Gaussians.
 
     Args:
@@ -736,9 +732,7 @@ def gaussian_convolve(gaussian1: RealSequence, gaussian2: RealSequence
 
 
 def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
-                        ) -> tuple[float | np.longdouble,
-                                   float | np.longdouble,
-                                   float | np.longdouble]:
+                        ) -> tuple[FloatScalar, FloatScalar, FloatScalar]:
     """Return the Gaussian shape that convolved with kernel gives observed.
 
     Args:
@@ -767,7 +761,7 @@ def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
 
 def gaussian1d(x: np.ndarray | float | np.floating,
                amplitude: float, xo: float, fwhm: float,
-               ) -> float | np.longdouble | np.ndarray:
+               ) -> FloatScalar | np.ndarray:
     """One dimensional Gaussian function.
 
     Args:
@@ -792,7 +786,7 @@ def gaussian2d(xy: np.ndarray | list[float | np.ndarray]
                | tuple[float | np.ndarray, float | np.ndarray],
                amplitude: float, xo: float, yo: float,
                fwhm_major: float, fwhm_minor: float, pa: float
-               ) -> float | np.longdouble | np.ndarray:
+               ) -> FloatScalar | np.ndarray:
     """Two dimensional Gaussian function.
 
     Args:
@@ -941,7 +935,7 @@ def gaussfit2d(xdata: np.ndarray, ydata: np.ndarray, zdata: np.ndarray,
     def model(xy: np.ndarray | list[np.ndarray] | tuple[np.ndarray, ...],
               a: float, cx: float, cy: float,
               wmaj: float, wmin: float, pa: float
-              ) -> np.ndarray | float | np.longdouble:
+              ) -> np.ndarray | FloatScalar:
         if wmaj < wmin:
             return np.inf
         else:

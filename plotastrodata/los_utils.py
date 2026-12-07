@@ -1,6 +1,6 @@
 import numpy as np
 
-from plotastrodata._type_utils import _normalize_float
+from plotastrodata._type_utils import FloatScalar, _normalize_float
 from plotastrodata.matrix_utils import Mrot3d
 
 
@@ -117,7 +117,7 @@ def polarvel2losvel(v_r: float | np.floating | np.ndarray,
                     theta: float | np.floating | np.ndarray,
                     phi: float | np.floating | np.ndarray,
                     incl: float = 0, phi0: float = 0, theta0: float = 90
-                    ) -> float | np.longdouble | np.ndarray:
+                    ) -> FloatScalar | np.ndarray:
     """Convert the polar velocities in the system's coordinates to the
     line-of-sight velocity in the observer's coordinates. In the system
     coordinates, the observer is at the direction of (0, -sin i, cos i).

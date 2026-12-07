@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.special import erf
 
-from plotastrodata._type_utils import BeamInput, RealScalar, _normalize_float
+from plotastrodata._type_utils import FloatScalar, BeamInput, RealScalar, _normalize_float
 from plotastrodata._validation_utils import (
     _is_uniform_spacing,
     _require_positive_real_scalar,
@@ -21,7 +21,7 @@ from plotastrodata.other_utils import (
 )
 
 
-def _uniform_bin_width(edges: np.ndarray) -> float | np.longdouble:
+def _uniform_bin_width(edges: np.ndarray) -> FloatScalar:
     """Validate increasing edges using their mean width (rtol=1e-5, atol=0).
 
     Report malformed edges, invalid intervals, and unequal widths separately.
@@ -70,7 +70,7 @@ def normalize(range: tuple[float, float] = (-3.5, 3.5),
 
     def decorator(f: Callable) -> Callable:
         def wrapper(x: float | np.floating | np.ndarray, *args: Any
-                    ) -> float | np.longdouble | np.ndarray:
+                    ) -> FloatScalar | np.ndarray:
             array_output = isinstance(x, np.ndarray)
             area = np.sum(f(h, *args)) * width
             if area == 0:
@@ -98,7 +98,7 @@ def normalize(range: tuple[float, float] = (-3.5, 3.5),
 
 def gauss(x: float | np.floating | np.ndarray,
           s: float | np.floating, m: float | np.floating
-          ) -> float | np.longdouble | np.ndarray:
+          ) -> FloatScalar | np.ndarray:
     """Probability density of Gaussian noise.
 
     Args:
@@ -123,7 +123,7 @@ def gauss(x: float | np.floating | np.ndarray,
 def gauss_pbcor(x: float | np.floating | np.ndarray,
                 s: float | np.floating, m: float | np.floating,
                 R: float | np.floating
-                ) -> float | np.longdouble | np.ndarray:
+                ) -> FloatScalar | np.ndarray:
     """Probability density of Gaussian noise after primary-beam
     correction.
 
@@ -344,7 +344,7 @@ class Noise:
 
 def estimate_rms(data: np.ndarray,
                  sigma: float | numbers.Number | str | None = 'hist'
-                 ) -> float | np.longdouble | numbers.Number | None:
+                 ) -> FloatScalar | numbers.Number | None:
     """Estimate a noise level of a data array.
     Real numeric sigma values are returned as Python floats, preserving
     extended-precision NumPy floating scalars. Other numeric types and None
@@ -447,9 +447,9 @@ def estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
                     | tuple[RealScalar | None, RealScalar | None]
                     | None = None,
                     pbcor: bool = False
-                    ) -> tuple[float | np.longdouble,
-                               float | np.longdouble | None,
-                               float | np.longdouble | None]:
+                    ) -> tuple[FloatScalar,
+                               FloatScalar | None,
+                               FloatScalar | None]:
     """Estimate spatial and velocity limits of an image or cube.
 
     Fit noise to the full image or the first and last cube channels when

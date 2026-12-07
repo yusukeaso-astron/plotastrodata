@@ -8,7 +8,7 @@ from matplotlib.figure import Figure
 from scipy import ndimage
 from scipy.interpolate import RegularGridInterpolator as RGI
 
-from plotastrodata._type_utils import BeamInput, RealScalar, _normalize_float
+from plotastrodata._type_utils import FloatScalar, BeamInput, RealScalar, _normalize_float
 from plotastrodata._validation_utils import (
     _is_uniform_spacing,
     _require_positive_real_scalar,
@@ -464,9 +464,9 @@ def _find_emission_bounds(data: np.ndarray, sigma: RealScalar,
 def _estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
                      sigma: RealScalar, *, v: np.ndarray | None = None,
                      min_area_pixels: RealScalar, spatial_margin: RealScalar,
-                     ) -> tuple[float | np.longdouble,
-                                float | np.longdouble | None,
-                                float | np.longdouble | None]:
+                     ) -> tuple[FloatScalar,
+                                FloatScalar | None,
+                                FloatScalar | None]:
     """Estimate spatial and velocity limits from positive emission.
 
     Inputs and their array dtypes are unchanged. Thresholds assume a zero
@@ -529,7 +529,7 @@ def _estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
 
 def _get_valid_radius(data: np.ndarray, x: np.ndarray, y: np.ndarray,
                       rmax: RealScalar
-                      ) -> float | np.longdouble:
+                      ) -> FloatScalar:
     """Reduce a half-width to exclude nonfinite pixels, with a pixel margin.
 
     data contains one 2D image or 3D cube with spatial coordinates.

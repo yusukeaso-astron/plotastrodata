@@ -5,6 +5,8 @@ Runtime outputs
 ---------------
 
 Computed scalar results use Python ``float``, ``int``, and ``bool``.
+The shared alias ``FloatScalar`` in ``plotastrodata._type_utils`` means
+``float | np.longdouble`` and describes computed floating scalar outputs.
 Extended-precision NumPy floating scalars, such as ``np.longdouble``, are
 preserved. Arrays, including zero-dimensional arrays, remain arrays; the
 normalization policy does not change their dtypes. Numerical operations such

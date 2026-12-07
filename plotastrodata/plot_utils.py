@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from plotly.graph_objs import Layout
 
 from plotastrodata._type_utils import (
+    FloatScalar,
     PositionPair,
     Positions,
     RealScalar,
@@ -229,8 +230,7 @@ def get_figsize(xmin: float, xmax: float, ymin: float, ymax: float,
                 figsize: RealSequence | None = None,
                 ncols: int | np.integer = 1, nrows: int | np.integer = 1,
                 nchan: int | np.integer = 1
-                ) -> tuple[float | np.longdouble,
-                           float | np.longdouble] | RealSequence:
+                ) -> tuple[FloatScalar, FloatScalar] | RealSequence:
     """Get a nice figsize (tuple) with the given x and y ranges.
 
     ncols, nrows, and nchan must be positive Python/NumPy integers, even
@@ -447,7 +447,7 @@ class Stretcher():
         return value[i] if isinstance(value, list) else value
 
     def do(self, x: float | np.floating | RealSequence, i: int = 0
-           ) -> int | float | np.longdouble | np.ndarray:
+           ) -> int | FloatScalar | np.ndarray:
         """Stretch values; arrays (including 0D) remain arrays.
 
         Scalar inputs return Python scalars, preserving extended precision.
@@ -469,7 +469,7 @@ class Stretcher():
         return result
 
     def undo(self, x: float | np.floating | RealSequence, i: int = 0
-             ) -> int | float | np.longdouble | np.ndarray:
+             ) -> int | FloatScalar | np.ndarray:
         """Invert do(), preserving arrays and extended-precision scalars."""
         st = self._parameter('stretch', i)
         t = np.array(x)
@@ -488,8 +488,8 @@ class Stretcher():
 
     def set_minmax(self, data: np.ndarray | list[np.ndarray]
                    ) -> tuple[np.ndarray | list[np.ndarray],
-                              float | np.longdouble | list[float | np.longdouble],
-                              float | np.longdouble | list[float | np.longdouble]]:
+                              FloatScalar | list[FloatScalar],
+                              FloatScalar | list[FloatScalar]]:
         """Return stretched data and bounds without changing configured bounds.
 
         One stretch returns an array and scalar bounds. Multiple stretches
@@ -1098,7 +1098,7 @@ class PlotAstroData(AstroFrame):
     v: np.ndarray
     vskipfill: Callable[[np.ndarray, np.ndarray | None], np.ndarray]
     _kw: dict[str, Any]
-    sigma: float | np.longdouble | None | list[float | np.longdouble | None]
+    sigma: FloatScalar | None | list[FloatScalar | None]
     beam: ValidatedBeams
 
     def __init__(self,
@@ -1163,7 +1163,7 @@ class PlotAstroData(AstroFrame):
                              np.ndarray | None,
                              np.ndarray | None,
                              np.ndarray | None,
-                             float | np.longdouble | None | list[float | np.longdouble | None],
+                             FloatScalar | None | list[FloatScalar | None],
                              str | None | list[str | None],
                              dict[str, Any], bool]:
         """
@@ -1696,7 +1696,7 @@ class PlotAstroData(AstroFrame):
             axnow.contour(x, y, cnow, np.sort(levels) * sigma, **_kw)
 
     def _prepare_polarization(self, data: list[np.ndarray | None],
-                              sigma: list[float | np.longdouble | None],
+                              sigma: list[FloatScalar | None],
                               cutoff: float, angonly: bool
                               ) -> tuple[np.ndarray, np.ndarray] | None:
         """Derive original-frame angles and normalized amplitudes for segments.

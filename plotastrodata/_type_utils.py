@@ -12,6 +12,9 @@ from typing import Annotated, Any, Callable, Literal, overload
 import numpy as np
 from pydantic import WrapValidator
 
+# Computed floating scalars preserve extended precision.
+FloatScalar = float | np.longdouble
+
 # Shared input types; validated settings are separate from uncoerced inputs.
 RealScalar = int | float | np.floating | np.integer
 RealSequence = list[RealScalar] | tuple[RealScalar, ...] | np.ndarray
@@ -20,13 +23,12 @@ Position = str | PositionPair
 Positions = Position | list[Position] | tuple[Position, ...]
 
 
-def _validate_float(value: Any, handler: Callable) -> float | np.longdouble:
+def _validate_float(value: Any, handler: Callable) -> FloatScalar:
     """Preserve extended precision before Pydantic coerces other values."""
     return value if isinstance(value, np.longdouble) else handler(value)
 
 
-ValidatedFloat = Annotated[float | np.longdouble,
-                           WrapValidator(_validate_float)]
+ValidatedFloat = Annotated[FloatScalar, WrapValidator(_validate_float)]
 
 # Raw analysis inputs retain their containers and scalar types.
 BeamInput = np.ndarray | list[RealScalar | None] | tuple[RealScalar | None,
@@ -37,7 +39,7 @@ ValidatedBeamTriple = list[ValidatedFloat | None]
 ValidatedBeams = ValidatedBeamTriple | list[ValidatedBeamTriple]
 
 _FloatNormalizationInput = int | float | np.integer | np.floating | np.ndarray
-_FloatNormalizationResult = int | float | np.integer | np.longdouble | np.ndarray
+_FloatNormalizationResult = int | FloatScalar | np.integer | np.ndarray
 
 
 @overload
@@ -58,7 +60,7 @@ def _normalize_float(value: np.ndarray, *,
 def _normalize_float(value: float | np.floating, *,
                      force_float: bool = False,
                      array_output: Literal[False] | None = None
-                     ) -> float | np.longdouble: ...
+                     ) -> FloatScalar: ...
 
 
 @overload

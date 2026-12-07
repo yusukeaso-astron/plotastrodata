@@ -5,7 +5,7 @@ from typing import Any
 import numpy as np
 
 from plotastrodata import const_utils as cu
-from plotastrodata._type_utils import _normalize_float
+from plotastrodata._type_utils import FloatScalar, _normalize_float
 from plotastrodata._validation_utils import _require_integer
 
 
@@ -48,7 +48,7 @@ def runpython(filename: str, check: bool = True,
 
 def BnuT(T: float | np.floating | np.ndarray = 30,
          nu: float | np.floating | np.ndarray = 230e9
-         ) -> float | np.longdouble | np.ndarray:
+         ) -> FloatScalar | np.ndarray:
     """Planck function.
 
     Args:
@@ -70,7 +70,7 @@ def BnuT(T: float | np.floating | np.ndarray = 30,
 
 def JnuT(T: float | np.floating | np.ndarray = 30,
          nu: float | np.floating | np.ndarray = 230e9
-         ) -> float | np.longdouble | np.ndarray:
+         ) -> FloatScalar | np.ndarray:
     """Brightness templerature from the Planck function.
 
     Args:

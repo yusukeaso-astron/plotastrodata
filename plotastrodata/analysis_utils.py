@@ -17,6 +17,7 @@ from scipy.signal import convolve
 from plotastrodata import const_utils as cu
 from plotastrodata._type_utils import (
     BeamInput,
+    FloatScalar,
     Position,
     RealScalar,
     ValidatedFloat,
@@ -231,9 +232,7 @@ class _Fit2DResult(TypedDict):
 
 
 class _GaussianDeconvolutionResult(TypedDict):
-    deconvolved: tuple[float | np.longdouble,
-                       float | np.longdouble,
-                       float | np.longdouble] | None
+    deconvolved: tuple[FloatScalar, FloatScalar, FloatScalar] | None
     deconvolution_status: Literal['success', 'unresolved',
                                   'missing_beam', 'unsupported_pv']
 
@@ -307,10 +306,10 @@ class AstroData():
     pvpa: _PerDataset[RealScalar | None] = None
     pv: _PerDataset[bool] = False
     bunit: _PerDataset[str | None] = ''
-    dist: float | np.longdouble = 1.0
-    dx: int | float | np.longdouble | None = _internal_field()
-    dy: int | float | np.longdouble | None = _internal_field()
-    dv: int | float | np.longdouble | None = _internal_field()
+    dist: FloatScalar = 1.0
+    dx: int | FloatScalar | None = _internal_field()
+    dy: int | FloatScalar | None = _internal_field()
+    dv: int | FloatScalar | None = _internal_field()
     n: int = field(init=False, repr=False, compare=False)
     fitsimage_org: _PerDataset[_FitsPath | None] = _internal_field()
     sigma_org: _PerDataset[_NoiseSpec] = _internal_field()
@@ -660,9 +659,9 @@ class AstroData():
                 'model': modelopt, 'residual': residual}
 
     def estimate_ranges(self, *, pbcor: bool = False
-                        ) -> tuple[float | np.longdouble,
-                                   float | np.longdouble | None,
-                                   float | np.longdouble | None]:
+                        ) -> tuple[FloatScalar,
+                                   FloatScalar | None,
+                                   FloatScalar | None]:
         """Estimate spatial and velocity limits for the current image or cube.
 
         Read the data with AstroFrame first. Use the stored sigma when it
@@ -920,7 +919,7 @@ class AstroData():
         self.mom0: np.ndarray = mom0
         self.mom1: np.ndarray = mom1
         self.mom2: np.ndarray = mom2
-        self.sigma_mom0: float | np.longdouble = sigma_mom0
+        self.sigma_mom0: FloatScalar = sigma_mom0
 
     def _gfit_profile(self, prof: np.ndarray, gaussfit: bool
                       ) -> dict[str, list[np.ndarray]]:
@@ -1090,8 +1089,7 @@ class AstroData():
         h[f'CDELT{axis}'] = float(cdelt)
 
     def _get_cvdv_in_freq(self, ck: int | np.integer
-                          ) -> tuple[float | np.longdouble,
-                                     float | np.longdouble]:
+                          ) -> tuple[FloatScalar, FloatScalar]:
         """Convert velocity reference and spacing, preserving scalar precision."""
         if self.v is None or self.dv is None:
             raise ValueError('Writing a velocity axis requires coordinates'
@@ -1230,7 +1228,7 @@ def _scalar_if_single(value: Any, n: int) -> Any:
 
 
 def _get_gridsep(axis: np.ndarray | None
-                 ) -> int | float | np.longdouble | None:
+                 ) -> int | FloatScalar | None:
     """Return grid spacing as a Python scalar, preserving extended precision."""
     if axis is None or len(axis) <= 1:
         return None
@@ -1432,7 +1430,7 @@ class AstroFrame():
         return np.array([x, y])
 
     def _get_restfreq(self, header: Header | dict[str, Any]
-                      ) -> float | np.longdouble | None:
+                      ) -> FloatScalar | None:
         """Extract rest frequency from FITS header."""
         if 'RESTFRQ' in header:
             return _normalize_float(header['RESTFRQ'])

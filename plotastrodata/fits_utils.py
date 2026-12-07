@@ -7,7 +7,7 @@ from astropy import units, wcs
 from astropy.io import fits
 
 from plotastrodata import const_utils as cu
-from plotastrodata._type_utils import _normalize_float
+from plotastrodata._type_utils import FloatScalar, _normalize_float
 from plotastrodata._validation_utils import (
     _is_positive_real_scalar,
     _require_positive_real_scalar,
@@ -53,7 +53,7 @@ def Jy2K(header: fits.Header | dict[str, Any] | None = None,
          bmaj: float | np.floating | None = None,
          bmin: float | np.floating | None = None,
          restfreq: float | np.floating | None = None
-         ) -> float | np.longdouble:
+         ) -> FloatScalar:
     """Calculate a conversion factor in the unit of K/Jy.
 
     Complete header beam sizes override bmaj/bmin; otherwise pixel-size
@@ -491,7 +491,7 @@ def fits2data(fitsimage: str | PathLike[str],
                                            np.ndarray | None,
                                            np.ndarray | None],
                          np.ndarray, str | None,
-                         float | np.longdouble | numbers.Number | None]:
+                         FloatScalar | numbers.Number | None]:
     """Extract data from a fits file. kwargs are arguments of
     FitsData.trim().
 
