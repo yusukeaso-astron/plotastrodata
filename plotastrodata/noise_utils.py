@@ -293,6 +293,8 @@ class Noise:
         selectors, or explicit equally spaced edges. The likelihood uses raw counts
         and midpoint densities integrated with a shared bin width.
         mean and std are Python floats except for extended-precision results.
+        Warns when the fitted width is within 1% of its lower bound;
+        emission or outliers may have inflated the input standard deviation.
 
         Default keyword values:
             EmceeCorner.fit: ``nwalkersperdim=4``, ``nsteps=200``, and
@@ -321,6 +323,13 @@ class Noise:
         fitter = EmceeCorner(bounds=bounds, logl=logl)
         fitter.fit(**_kw)
         self.popt = fitter.popt
+        if self.popt[0] <= bounds[0][0] * 1.01:
+            warnings.warn(
+                "Histogram fit is near the minimum width; noise may be"
+                " overestimated. Try sigma='iter,hist', 'neg,hist',"
+                " or 'out,hist'.",
+                UserWarning, stacklevel=2,
+            )
         self.mean = _normalize_float(self.popt[1] * self.s0 + self.m0)
         self.std = _normalize_float(self.popt[0] * self.s0)
         self.model = model(self.hbin, *self.popt)
