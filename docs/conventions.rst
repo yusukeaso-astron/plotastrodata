@@ -176,6 +176,19 @@ its axes.
 Noise, fitting, and FITS regeneration
 -------------------------------------
 
+``Noise`` always stores the selected-data mean and standard deviation as
+``m0`` and ``s0``, and the median and Gaussian-scaled MAD as ``med`` and
+``mad``. Here ``mad = 1.4826022185 * median(abs(data - med))``.
+Histogram generation and fitting use ``(data - med) / mad``, with a default
+range of ``(-3.5, 3.5)`` in these scaled units. Final ``mean`` and ``std``
+still come from the fit, converted back using ``med`` and ``mad``.
+Non-histogram estimators remain unchanged. Ordinary scalar statistics are
+Python floats; extended-precision NumPy floating scalars are preserved.
+Zero MAD, including for quantized or mostly constant data, raises
+``ValueError`` when generating a histogram. A fitted width within 1% of its
+lower bound warns that noise may be overestimated; try ``'iter,hist'``,
+``'neg,hist'``, or ``'out,hist'`` and inspect the fit.
+
 Histogram fitting supports unweighted histograms with equally spaced bins.
 Both ``density=True`` and ``density=False`` are supported; fitting uses the
 underlying counts in either case. Explicit uneven edges and weights are

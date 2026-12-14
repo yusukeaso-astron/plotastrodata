@@ -222,6 +222,13 @@ class Noise:
     'hist-pbcor': fit histogram with PB-corrected Gaussian.
     '(no string)': calculate the mean and standard deviation.
 
+    Always stores the selected-data mean and standard deviation as m0
+    and s0, and the median and Gaussian-scaled MAD as med and mad.
+    mad is 1.4826022185 * median(abs(data - med)). Histogram methods
+    use med and mad for scaling; mean and std still come from the fit.
+    Ordinary scalar statistics are Python floats; extended-precision
+    NumPy floating scalars are preserved.
+
     Args:
         data (np.ndarray): Original data array.
         sigma (str): Methods above, like 'edge,neg,hist-pbcor'.
@@ -234,6 +241,9 @@ class Noise:
         self.sigma = sigma
         self.m0 = _normalize_float(np.mean(self.data))
         self.s0 = _normalize_float(np.std(self.data))
+        self.med = _normalize_float(np.median(self.data))
+        self.mad = _normalize_float(
+            1.4826022185 * np.median(np.abs(self.data - self.med)))
         if not np.isfinite(self.s0):
             raise ValueError('Noise estimation requires selected pixels'
                              ' with finite values.')
@@ -241,10 +251,12 @@ class Noise:
     def gen_histogram(self, **kwargs: Any) -> None:
         """Generate a pair of histogram and bins using numpy.histogram.
 
-        The data values are shifted and scaled by the mean and standard
-        deviation, respectively, to generate the histogram. The mean and
-        standard deviation are stored as self.m0 and self.s0,
-        respectively. Ordinary scalar statistics use Python floats;
+        The histogram uses (data - self.med) / self.mad, where med is
+        the selected-data median and mad is the Gaussian-scaled MAD
+        (1.4826022185 times the median absolute deviation).
+        A zero MAD raises ValueError, including for quantized or mostly
+        constant data. m0 and s0 remain the ordinary mean and std.
+        Ordinary scalar statistics use Python floats;
         extended-precision scalar statistics are preserved.
         The stored range endpoints are also Python floats, except for
         extended-precision endpoints. The edges array keeps its dtype.
@@ -257,15 +269,15 @@ class Noise:
             density=False plots counts instead of densities. Uneven edges
             raise ValueError; equal widths are checked with rtol=1e-5, atol=0.
         """
-        if self.s0 == 0:
+        if self.mad == 0:
             raise ValueError('Histogram noise estimation requires'
-                             ' selected pixels with nonzero variance.')
+                             ' selected pixels with nonzero MAD.')
         _kw = {'bins': 100, 'range': (-3.5, 3.5), 'density': True}
         _kw.update(kwargs)
         if _kw.get('weights') is not None:
             raise ValueError('Noise histograms currently support'
                              ' unweighted data only.')
-        n = (self.data - self.m0) / self.s0
+        n = (self.data - self.med) / self.mad
         hist, edges = np.histogram(n, **_kw)
         width = _uniform_bin_width(edges)
         counts, _ = np.histogram(n, bins=edges)
@@ -294,7 +306,7 @@ class Noise:
         and midpoint densities integrated with a shared bin width.
         mean and std are Python floats except for extended-precision results.
         Warns when the fitted width is within 1% of its lower bound;
-        emission or outliers may have inflated the input standard deviation.
+        emission or outliers may have inflated the initialization scale.
 
         Default keyword values:
             EmceeCorner.fit: ``nwalkersperdim=4``, ``nsteps=200``, and
@@ -330,8 +342,8 @@ class Noise:
                 " or 'out,hist'.",
                 UserWarning, stacklevel=2,
             )
-        self.mean = _normalize_float(self.popt[1] * self.s0 + self.m0)
-        self.std = _normalize_float(self.popt[0] * self.s0)
+        self.mean = _normalize_float(self.popt[1] * self.mad + self.med)
+        self.std = _normalize_float(self.popt[0] * self.mad)
         self.model = model(self.hbin, *self.popt)
         if not self.density:
             self.model = self.model * self.bin_width * np.sum(self.counts)
@@ -353,7 +365,7 @@ class Noise:
         fig, ax = plt.subplots()
         ax.plot(self.hbin, self.hist, drawstyle='steps-mid')
         ax.plot(self.hbin, self.model, '-')
-        ax.set_xlabel('(noise - m0) / s0')
+        ax.set_xlabel('(noise - med) / mad')
         ax.set_ylabel('Probability density' if self.density else 'Count')
         close_figure(fig, savefig, show)
 
