@@ -199,7 +199,7 @@ colors, each overlaid with moment-0 contours at
 ``[3, 6, 12, 24, 48, 96] * sigma_mom0``. Moment 1 uses ``cmap="RdBu_r"``;
 moment 2 keeps the default colormap. Both have RA/Dec axes and the default
 fonts and beam, with ``cbformat="%.1f"``. They are saved beside the script as
-``<script stem>_mom1.png`` and ``<script stem>_mom2.png``, with ``show=False``.
+``<script stem>_mom01.png`` and ``<script stem>_mom02.png``, with ``show=False``.
 ``sigma_mom0`` is the method's estimate of
 ``sigma * abs(dv) * sqrt(number of selected channels)``; no error figure is
 added.

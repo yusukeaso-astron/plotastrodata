@@ -80,7 +80,7 @@ profile and 3D channel maps over estimated spatial and velocity ranges,
 with intrinsic channel spacing. Two further single-panel figures show moments
 1 and 2 in linear colors with moment-0 contours and colorbar ticks to one
 decimal place; moment 1 uses a blue-red colormap. The moments use the shared crop and are saved as
-`<script stem>_mom1.png` and `<script stem>_mom2.png`. The flux profile assumes Jy/beam data with beam metadata.
+`<script stem>_mom01.png` and `<script stem>_mom02.png`. The flux profile assumes Jy/beam data with beam metadata.
 Noise and range estimation in both generators assume PB-corrected intensities.
 Both generators return an absolute pathlib.Path and write the script
 without executing it.
