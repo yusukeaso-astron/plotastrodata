@@ -228,8 +228,8 @@ def generate_cube_script(fitsimage: PathInput,
         figures show moments 1 and 2 with linear colors and moment-0 contours
         at [3, 6, 12, 24, 48, 96] times sigma_mom0. Moment 1 uses a blue-red
         colormap; both colorbars use cbformat='%.1f'. They are saved as
-        <script stem>_mom1.png and
-        <script stem>_mom2.png beside the script. Moment ranges follow the
+        <script stem>_mom01.png and
+        <script stem>_mom02.png beside the script. Moment ranges follow the
         crop frame; changing that frame changes the moment calculation.
         After calculation, d_crop is reused as a 2D image: data and sigma
         are replaced for each contour/color call through d_crop.todict().
@@ -306,7 +306,7 @@ d_crop.sigma = None
 p.add_color(**d_crop.todict(), stretch='linear', cmap='RdBu_r', cbformat='%.1f',
             cblabel=r'Moment 1 (km s$^{{-1}}$)')
 p.set_axis_radec(nticksminor=5)
-p.savefig({str(output.with_name(output.stem + '_mom1.png'))!r}, show=False)
+p.savefig({str(output.with_name(output.stem + '_mom01.png'))!r}, show=False)
 
 # Moment 2 with moment-0 contours
 p = PlotAstroData(rmax=f_crop.rmax, center=d_crop.center)
@@ -318,7 +318,7 @@ d_crop.sigma = None
 p.add_color(**d_crop.todict(), stretch='linear', cbformat='%.1f',
             cblabel=r'Moment 2 (km s$^{{-1}}$)')
 p.set_axis_radec(nticksminor=5)
-p.savefig({str(output.with_name(output.stem + '_mom2.png'))!r}, show=False)
+p.savefig({str(output.with_name(output.stem + '_mom02.png'))!r}, show=False)
 """
     _write_script(source, output, overwrite=overwrite)
     return output
