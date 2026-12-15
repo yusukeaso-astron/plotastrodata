@@ -117,8 +117,7 @@ def generate_image_script(fitsimage: PathInput,
     AstroFrame().read(image)
     rmax, _, _ = image.estimate_ranges(pbcor=True)
     rmax = float(f'{rmax:.3g}')
-    source = f'''
-from plotastrodata.analysis_utils import AstroData, AstroFrame
+    source = f'''from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.noise_utils import Noise
 from plotastrodata.plot_utils import PlotAstroData
 
@@ -251,8 +250,7 @@ def generate_cube_script(fitsimage: PathInput,
     rmax, vmin, vmax = cube.estimate_ranges(pbcor=True)
     rmax = float(f'{rmax:.3g}')
     vmin, vmax = float(f'{vmin:.3g}'), float(f'{vmax:.3g}')
-    source = f"""
-from plotastrodata.analysis_utils import AstroData, AstroFrame
+    source = f"""from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.noise_utils import Noise
 from plotastrodata.plot_utils import PlotAstroData, plotprofile
 
@@ -274,8 +272,8 @@ d.sigma = n.std  # A float number in the data unit is acceptable.
 # Line profile
 d_crop = AstroData(**d.todict())
 f_crop = AstroFrame(rmax={rmax!r},  # Estimated spatial half-width (arcsec); adjust as needed.
-                       vmin={vmin!r}, vmax={vmax!r},  # Estimated velocity range (km/s); adjust as needed.
-                       )
+                    vmin={vmin!r}, vmax={vmax!r},  # Estimated velocity range (km/s); adjust as needed.
+                    )
 f_crop.read(d_crop)
 plotprofile(**d_crop.todict(), xlist=[0], ylist=[0],
             ellipse=[4 * f_crop.rmax, 4 * f_crop.rmax, 0],  # Circle enclosing the cropped square.
