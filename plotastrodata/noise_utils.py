@@ -235,15 +235,18 @@ class Noise:
     'iter': exclude outliers.
     The following methods are acceptable for noise estimation. Only
     single option is possible.
-    'med': calculate rms from the median of data^2 assuming Gaussian.
+    'med': estimate the standard deviation assuming zero-centered Gaussian noise.
     'hist': fit histogram with Gaussian.
     'hist-pbcor': fit histogram with PB-corrected Gaussian.
     '(no string)': calculate the mean and standard deviation.
 
     Always stores the selected-data mean and standard deviation as m0
     and s0, and the median and Gaussian-scaled dispersion as med and smed.
-    smed is sqrt(median((data - med)**2) / 0.4549364231). Histogram methods
-    use med and smed for scaling; mean and std still come from the fit.
+    The robust scale is ``smed = sqrt(median((data - med)**2) / C)``,
+    where ``C = ndtri(0.75)**2`` is the median of a squared standard
+    normal variable. For even samples, the two middle squared deviations
+    are averaged before taking the square root. Histogram methods use
+    med and smed for scaling. The fit determines mean and std.
     Ordinary scalar statistics are Python floats; extended-precision
     NumPy floating scalars are preserved.
 
@@ -416,8 +419,9 @@ def estimate_rms(data: np.ndarray,
         sigma (float or numbers.Number or str or None): A numeric value
             to use directly, None, or Noise selection/estimation methods
             such as 'edge,neg,hist-pbcor'. Defaults to 'hist'.
-            'med' uses the same normalization as Noise.smed with
-            deviations measured from zero.
+            'med' returns ``sqrt(median(data**2) / C)`` for the selected
+            pixels, using the same ``C = ndtri(0.75)**2`` as ``Noise.smed``.
+            It assumes a zero center even when the sample median is nonzero.
 
     Returns:
         float or np.longdouble or numbers.Number or None: Computed noise

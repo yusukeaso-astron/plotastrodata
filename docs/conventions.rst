@@ -176,11 +176,31 @@ its axes.
 Noise, fitting, and FITS regeneration
 -------------------------------------
 
-``Noise`` always stores the selected-data mean and standard deviation as
-``m0`` and ``s0``, and the median and robust dispersion as ``med`` and
-``smed``. For Gaussian noise, ``smed = sqrt(median((data - med)**2) / C)``
-estimates the standard deviation, with ``C ≈ 0.4549364231``.
-``estimate_rms(sigma='med')`` uses the same formula centered on zero.
+For the selected pixels, ``Noise`` stores the mean and standard deviation
+as ``m0`` and ``s0``, and the median and robust dispersion as ``med`` and
+``smed``. Code that used ``Noise.mad`` should now use ``Noise.smed``.
+
+.. math::
+
+   \mathrm{smed} = \sqrt{\frac{\mathrm{median}((x-\mathrm{med})^2)}{C}},
+   \qquad C = [\Phi^{-1}(0.75)]^2 \approx 0.4549364231.
+
+For a standard normal variable :math:`Z`, the median of :math:`Z^2` is
+:math:`C`. The interval from :math:`-\sqrt{C}` to :math:`\sqrt{C}` contains
+50% of the probability, leaving 25% in each tail. The cumulative probability
+at the upper endpoint is therefore 75%. SciPy's ``ndtri(p)`` returns the
+standard normal quantile :math:`\Phi^{-1}(p)`, so ``C = ndtri(0.75)**2``.
+
+For an even sample, ``smed`` averages the two middle squared deviations
+before taking the square root. This can give a different result from the
+previous scaled median absolute deviation. For middle absolute deviations
+``a`` and ``b``, the implementation uses ``hypot(a, b) / sqrt(2 * C)`` to
+avoid overflow or underflow from squaring.
+
+``estimate_rms(data, sigma='med')`` uses the same normalization with zero
+as the assumed center. A constant offset can therefore change this estimate
+while leaving ``smed`` unchanged.
+
 Histogram generation and fitting use ``(data - med) / smed``, with a default
 range of ``(-3.5, 3.5)`` in these scaled units. Final ``mean`` and ``std``
 come from the fit, converted back using ``med`` and ``smed``.
