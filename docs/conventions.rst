@@ -250,6 +250,34 @@ For inverse real FFTs, supply the original x-axis sample count via ``nx`` when
 needed to distinguish odd and even lengths; the half-spectrum alone does not
 uniquely specify the original length. See the FFT API for individual signatures.
 
+Line-profile flux units
+-----------------------
+
+``AstroData.profile(flux=False)`` averages pixels within each selected
+ellipse and retains the input intensity units. Omitting ``ellipse`` selects
+the nearest pixel at each position.
+
+With ``flux=True``, pixels are summed for each channel:
+
+* With a complete beam (major size, minor size, and position angle), data
+  are assumed to be Jy/beam. The sum is multiplied by the spatial pixel
+  area divided by the Gaussian beam area to return Jy. Missing x/y pixel
+  sizes raise ``ValueError``.
+* If any beam entry is ``None``, data are assumed to be Jy/pixel. The sum
+  is returned without beam-area conversion; x/y pixel sizes are not needed
+  for conversion. A message is printed once per call to explain this
+  assumption. Input units are not detected automatically.
+
+For example, for a cube in Jy/pixel with no beam metadata::
+
+    v, profiles, fits = d.profile(
+        xlist=[0.0], ylist=[0.0], ellipse=[1.0, 1.0, 0.0], flux=True)
+
+The ellipse sizes use the same units as the spatial grids. With
+``ninterp > 1``, the sum uses interpolated pixels; the beam-free case does
+not apply a pixel-area correction for interpolation. Use ``ninterp=1``
+to sum the original Jy/pixel samples.
+
 Gaussian fit deconvolution
 --------------------------
 

@@ -965,9 +965,11 @@ class AstroData():
                 Booleans, floats, and arrays are rejected. Defaults to 1.
             flux (bool, optional): Sum selected pixels. With a complete beam,
                 assume Jy/beam and convert to Jy using the x/y pixel sizes.
-                Otherwise print a message, assume Jy/pixel, and return the
-                sum without beam-area conversion. With ninterp > 1, the sum uses the interpolated
-                pixels. Defaults to False.
+                If any beam entry is None, print a message once per call,
+                assume Jy/pixel, and return the sum without beam-area
+                conversion. Units are not detected automatically. With
+                ninterp > 1, the sum uses interpolated pixels; no pixel-area
+                correction is applied in the beam-free case. Defaults to False.
             gaussfit (bool, optional): Fit the profiles. Defaults to
                 False.
 
