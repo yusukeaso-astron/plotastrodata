@@ -963,7 +963,11 @@ class AstroData():
                 triple per position. None selects nearest pixels.
             ninterp (int or np.integer, optional): Positive interpolation factor.
                 Booleans, floats, and arrays are rejected. Defaults to 1.
-            flux (bool, optional): Jy/beam to Jy. Defaults to False.
+            flux (bool, optional): Sum selected pixels. With a complete beam,
+                assume Jy/beam and convert to Jy using the x/y pixel sizes.
+                Otherwise print a message, assume Jy/pixel, and return the
+                sum without beam-area conversion. With ninterp > 1, the sum uses the interpolated
+                pixels. Defaults to False.
             gaussfit (bool, optional): Fit the profiles. Defaults to
                 False.
 
@@ -998,13 +1002,17 @@ class AstroData():
             else:
                 r = np.hypot(*dot2d(Mfac(2 / major, 2 / minor), z))
                 prof[i] = [calc(d[r <= 1]) for d in data]
-        if flux:
-            if None in self.beam or None in [self.dx, self.dy]:
+        if flux and None not in self.beam:
+            if None in [self.dx, self.dy]:
                 raise ValueError(
-                    'flux=True requires a complete beam and x/y pixel sizes.')
+                    'flux=True with a complete beam requires x/y pixel sizes.')
             else:
                 Omega = np.pi * self.beam[0] * self.beam[1] / 4. / np.log(2.)
                 prof *= np.abs(self.dx * self.dy) / Omega
+        elif flux:
+            print('profile(flux=True): Beam metadata are missing or incomplete; '
+                  'assuming Jy/pixel and summing pixels without beam-area '
+                  'conversion.')
         gfitres = self._gfit_profile(prof, gaussfit)
         return self.v, prof, gfitres
 
