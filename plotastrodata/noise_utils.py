@@ -23,9 +23,14 @@ from plotastrodata.fitting_utils import EmceeCorner
 from plotastrodata.other_utils import (
     _estimate_ranges,
     _get_minarea_margin,
+    _get_valid_radius,
     _validate_range_inputs,
     close_figure
 )
+
+
+class NoiseEstimationError(ValueError):
+    """Automatic histogram noise estimation failed during range selection."""
 
 
 def _uniform_bin_width(edges: np.ndarray) -> FloatScalar:
@@ -558,7 +563,8 @@ def estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
     Raises:
         TypeError: pbcor is not a Python bool, or data is not a NumPy array.
         ValueError: Data, axes, noise, beam, or the centered finite region
-            are unsuitable. Errors from noise fitting also propagate.
+            are unsuitable.
+        NoiseEstimationError: Automatic histogram noise estimation failed.
     """
     if not isinstance(pbcor, bool):
         raise TypeError('pbcor must be a boolean.')
@@ -567,14 +573,22 @@ def estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
         _require_positive_real_scalar(sigma, 'sigma')
     dx, dy = abs(x[1] - x[0]), abs(y[1] - y[0])
     min_area_pixels, spatial_margin = _get_minarea_margin(beam, dx, dy)
+    full_radius = max((abs(x[0]) + abs(x[-1]) + dx) / 2,
+                      (abs(y[0]) + abs(y[-1]) + dy) / 2)
+    available_radius = _get_valid_radius(data, x, y, full_radius)
     if not pbcor and sigma is not None:
         return _estimate_ranges(data, x, y, sigma, v=v,
                                 min_area_pixels=min_area_pixels,
-                                spatial_margin=spatial_margin)
+                                spatial_margin=spatial_margin,
+                                available_radius=available_radius)
     noise_data = data if data.ndim == 2 else data[[0, -1]]
-    noise = Noise(data=noise_data, sigma='hist-pbcor' if pbcor else 'hist')
-    noise.gen_histogram()
-    noise.fit_histogram()
+    try:
+        noise = Noise(data=noise_data, sigma='hist-pbcor' if pbcor else 'hist')
+        noise.gen_histogram()
+        noise.fit_histogram()
+        _require_positive_real_scalar(noise.std, 'fitted noise')
+    except (ValueError, RuntimeError, ArithmeticError) as exc:
+        raise NoiseEstimationError(str(exc)) from exc
     if pbcor:
         pixels = np.count_nonzero(np.isfinite(noise_data),
                                   axis=None if data.ndim == 2 else (1, 2))
@@ -589,4 +603,5 @@ def estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
         sigma = noise.std
     return _estimate_ranges(prepared, x, y, sigma, v=v,
                             min_area_pixels=min_area_pixels,
-                            spatial_margin=spatial_margin)
+                            spatial_margin=spatial_margin,
+                            available_radius=available_radius)

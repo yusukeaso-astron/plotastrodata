@@ -470,6 +470,7 @@ def _find_emission_bounds(data: np.ndarray, sigma: RealScalar,
 def _estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
                      sigma: RealScalar, *, v: np.ndarray | None = None,
                      min_area_pixels: RealScalar, spatial_margin: RealScalar,
+                     available_radius: RealScalar,
                      ) -> tuple[FloatScalar,
                                 FloatScalar | None,
                                 FloatScalar | None]:
@@ -498,6 +499,7 @@ def _estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
             projected spatial footprint in pixels, calculated by the caller.
         spatial_margin (int or float or np.integer or np.floating): Spatial
             margin in the units of x and y, calculated by the caller.
+        available_radius (RealScalar): Validated centered spatial half-width.
 
     Returns:
         tuple: (rmax, vmin, vmax). Spatial limits use the units of x and y;
@@ -507,15 +509,9 @@ def _estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,
         precision.
 
     Raises:
-        ValueError: sigma is unsuitable, or no sufficiently large centered
-            finite region remains.
+        ValueError: sigma is unsuitable.
     """
     _require_positive_real_scalar(sigma, 'sigma')
-    dx, dy = abs(x[1] - x[0]), abs(y[1] - y[0])
-
-    full_radius = max((abs(x[0]) + abs(x[-1]) + dx) / 2,
-                      (abs(y[0]) + abs(y[-1]) + dy) / 2)
-    available_radius = _get_valid_radius(data, x, y, full_radius)
     bounds = _find_emission_bounds(data, sigma, min_area_pixels)
     rmax = available_radius
     if bounds is not None:

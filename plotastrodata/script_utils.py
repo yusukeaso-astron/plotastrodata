@@ -1,5 +1,7 @@
 """Generate short, editable plotting scripts using existing plotastrodata APIs."""
+import warnings
 from pathlib import Path
+from textwrap import indent
 
 import numpy as np
 from astropy.io import fits
@@ -8,6 +10,7 @@ from astropy.wcs.utils import proj_plane_pixel_scales
 
 from plotastrodata._type_utils import PathInput
 from plotastrodata.analysis_utils import AstroData, AstroFrame
+from plotastrodata.noise_utils import NoiseEstimationError
 
 
 def _validate_fits_image(fitsimage: PathInput, *, ndim: int = 2) -> None:
@@ -56,6 +59,51 @@ def _write_script(source: str, output: Path, *, overwrite: bool = False
         stream.write(source)
 
 
+def _script_setup(d: AstroData, output: Path
+                  ) -> tuple[float, float | None, float | None, str]:
+    """Reject constant data and return editable ranges and noise code."""
+    # Check the entire dataset, since edge channels alone may be constant.
+    finite = np.isfinite(d.data)
+    first = d.data.flat[finite.argmax()]
+    if not np.any(d.data != first, where=finite):
+        raise ValueError('Cannot generate a script for constant data. '
+                         'At least two distinct finite values are required.')
+    del finite
+    cube = d.data.ndim == 3
+    method = 'edge,hist-pbcor' if cube else 'hist-pbcor'
+    note = ('  # First and last channels; adjust if they contain emission.'
+            if cube else '')
+    noise = f"""# Noise visualization
+n = Noise(data=d.data, sigma={method!r}){note}
+n.gen_histogram()
+n.fit_histogram()
+print(f'Noise (mean, std): {{n.mean:.3e}}, {{n.std:.3e}}')
+n.plot_histogram(savefig={str(output.with_name(output.stem + '_noise.png'))!r}, show=False)
+
+d.sigma = n.std  # A float number in the data unit is acceptable."""
+    try:
+        limits = d.estimate_ranges(pbcor=True)
+    except NoiseEstimationError as exc:
+        rmax = max(np.max(np.abs(d.x)), np.max(np.abs(d.y)))
+        vmin, vmax = (d.v.min(), d.v.max()) if cube else (None, None)
+        reason = 'Using 1% of the absolute peak as a provisional sigma.'
+        assignment = ('import numpy as np\n'
+                      'peak = np.max(np.abs(d.data), '
+                      'where=np.isfinite(d.data), initial=0)\n'
+                      'd.sigma = 0.01 * float(peak)')
+        warnings.warn(f'Automatic noise estimation failed ({exc}). '
+                      f'Using rounded data limits. {reason} Edit the generated script.',
+                      UserWarning, stacklevel=3)
+        noise = (f'# Automatic noise estimation failed.\n# {reason}\n'
+                 '# Adjust sigma or uncomment the noise fit below.\n'
+                 + assignment + '\n\n' + indent(noise, '# '))
+        limits = (rmax, vmin, vmax)
+
+    rmax, vmin, vmax = (float(f'{value:.3g}') if value is not None else None
+                        for value in limits)
+    return rmax, vmin, vmax, noise
+
+
 def generate_image_script(fitsimage: PathInput,
                           output: PathInput | None = None,
                           *, overwrite: bool = False) -> Path:
@@ -84,9 +132,15 @@ def generate_image_script(fitsimage: PathInput,
     Raises:
         TypeError: overwrite is not a Python bool.
         ValueError: The output path, image axes, spatial pixel scales, or
-            centered finite fitting region are unsuitable.
+            centered finite fitting region are unsuitable, or the input has
+            fewer than two distinct finite values.
         FileExistsError: The script exists and overwrite is False.
         OSError: The input cannot be read or the script cannot be written.
+
+    Warns:
+        UserWarning: If noise estimation fails, the script uses rounded data limits,
+            comments out the noise fit and sets an editable provisional
+            sigma to 1% of the absolute peak.
 
     Notes:
         Generation estimates rmax and writes it directly into the fitting
@@ -115,8 +169,7 @@ def generate_image_script(fitsimage: PathInput,
     _validate_fits_image(fitsimage)
     image = AstroData(fitsimage=str(fitsimage), sigma=None)
     AstroFrame().read(image)
-    rmax, _, _ = image.estimate_ranges(pbcor=True)
-    rmax = float(f'{rmax:.3g}')
+    rmax, _, _, noise = _script_setup(image, output)
     source = f'''from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.noise_utils import Noise
 from plotastrodata.plot_utils import PlotAstroData
@@ -127,25 +180,18 @@ d = AstroData(fitsimage={str(fitsimage)!r}, sigma=None)  # Estimate noise below.
 f = AstroFrame()
 f.read(d)
 
-# Noise visualization
-n = Noise(data=d.data, sigma='hist-pbcor')
-n.gen_histogram()
-n.fit_histogram()
-print(f'Noise (mean, std): {{n.mean:.3e}}, {{n.std:.3e}}')
-n.plot_histogram(savefig={str(output.with_name(output.stem + '_noise.png'))!r}, show=False)
-
-d.sigma = n.std  # A float number in the data unit is acceptable.
+{noise}
 
 # 2D Gaussian fitting
 d_fit = AstroData(fitsimage={str(fitsimage)!r}, sigma=d.sigma)
-f_fit = AstroFrame(rmax={rmax!r})  # Estimated from PB-weighted emission (arcsec); adjust the fit region here.
+f_fit = AstroFrame(rmax={rmax!r})  # Spatial half-width (arcsec); adjust the fit region here.
 f_fit.read(d_fit)
 fit = d_fit.gaussfit2d(progressbar=True)
 print('Gaussian center:', fit['center'])
 print('Center uncertainties (east, north; arcsec):', fit['perr'][1:3])
 
 # 2D image
-p = PlotAstroData(rmax={rmax!r}, center=fit['center'])  # Estimated from PB-weighted emission (arcsec); adjust as needed.
+p = PlotAstroData(rmax={rmax!r}, center=fit['center'])  # Spatial half-width (arcsec); adjust as needed.
 p.add_color(**d.todict(), stretch='log')
 p.add_contour(**d.todict(), colors='r')
 p.set_axis_radec(nticksminor=5)
@@ -186,9 +232,15 @@ def generate_cube_script(fitsimage: PathInput,
     Raises:
         TypeError: overwrite is not a Python bool.
         ValueError: The output suffix, cube axes, spatial pixel scales, or
-            centered finite spatial region are unsuitable.
+            centered finite spatial region are unsuitable, or the input has
+            fewer than two distinct finite values.
         FileExistsError: The script exists and overwrite is False.
         OSError: The input cannot be read or the script cannot be written.
+
+    Warns:
+        UserWarning: If noise estimation fails, the script uses rounded data limits,
+            comments out the noise fit and sets an editable provisional
+            sigma to 1% of the absolute peak.
 
     Notes:
         The script reads the full cube with sigma=None. Noise uses
@@ -247,9 +299,7 @@ def generate_cube_script(fitsimage: PathInput,
     _validate_fits_image(fitsimage, ndim=3)
     cube = AstroData(fitsimage=str(fitsimage), sigma=None)
     AstroFrame().read(cube)
-    rmax, vmin, vmax = cube.estimate_ranges(pbcor=True)
-    rmax = float(f'{rmax:.3g}')
-    vmin, vmax = float(f'{vmin:.3g}'), float(f'{vmax:.3g}')
+    rmax, vmin, vmax, noise = _script_setup(cube, output)
     source = f"""from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.noise_utils import Noise
 from plotastrodata.plot_utils import PlotAstroData, plotprofile
@@ -260,19 +310,12 @@ d = AstroData(fitsimage={str(fitsimage)!r}, sigma=None)  # Estimate noise below.
 f = AstroFrame()
 f.read(d)
 
-# Noise visualization
-n = Noise(data=d.data, sigma='edge,hist-pbcor')  # First and last channels; adjust if they contain emission.
-n.gen_histogram()
-n.fit_histogram()
-print(f'Noise (mean, std): {{n.mean:.3e}}, {{n.std:.3e}}')
-n.plot_histogram(savefig={str(output.with_name(output.stem + '_noise.png'))!r}, show=False)
-
-d.sigma = n.std  # A float number in the data unit is acceptable.
+{noise}
 
 # Line profile
 d_crop = AstroData(**d.todict())
-f_crop = AstroFrame(rmax={rmax!r},  # Estimated spatial half-width (arcsec); adjust as needed.
-                    vmin={vmin!r}, vmax={vmax!r},  # Estimated velocity range (km/s); adjust as needed.
+f_crop = AstroFrame(rmax={rmax!r},  # Spatial half-width (arcsec); adjust as needed.
+                    vmin={vmin!r}, vmax={vmax!r},  # Velocity range (km/s); adjust as needed.
                     )
 f_crop.read(d_crop)
 plotprofile(**d_crop.todict(), xlist=[0], ylist=[0],
@@ -284,8 +327,8 @@ plotprofile(**d_crop.todict(), xlist=[0], ylist=[0],
 
 # 3D channel maps
 p = PlotAstroData(v=d.v, center=d.center,
-                  rmax={rmax!r},  # Estimated spatial half-width (arcsec); adjust as needed.
-                  vmin={vmin!r}, vmax={vmax!r},  # Estimated velocity range (km/s); adjust as needed.
+                  rmax={rmax!r},  # Spatial half-width (arcsec); adjust as needed.
+                  vmin={vmin!r}, vmax={vmax!r},  # Velocity range (km/s); adjust as needed.
                   )
 p.add_color(**d.todict(), stretch='log')
 p.add_contour(**d.todict(), colors='r')

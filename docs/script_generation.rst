@@ -218,6 +218,38 @@ execute it. The returned Path is the sole public result: numeric estimates
 are serialized as Python float literals, and the input arrays and FITS file
 are not modified.
 
+When noise estimation fails
+---------------------------
+
+Both generators require at least two distinct finite values across the
+entire image or cube. Constant inputs, including all-zero data, raise
+``ValueError`` before any script is created or overwritten. Constant edge
+channels are allowed if the cube varies elsewhere.
+
+If the image or the first and last cube channels have zero ``smed``, the
+histogram fit cannot run. When automatic noise estimation fails on otherwise
+valid data, either generator issues a ``UserWarning`` and writes a script
+using the full spatial and velocity limits rounded to three significant
+digits. Rounding inward can exclude outer pixels or channels.
+The script keeps the noise fit and histogram plot as comments. By default
+it produces no noise PNG and uses the following editable scale:
+
+.. code-block:: python
+
+   import numpy as np
+   peak = np.max(np.abs(d.data), where=np.isfinite(d.data), initial=0)
+   d.sigma = 0.01 * float(peak)
+
+This provisional value sets contour levels, fitting uncertainties and
+moment thresholds. Replace it with a measured RMS when available. Emission
+in the edge channels can yield a successful but misleading noise fit, so
+inspect the selected channels even when generation succeeds without warnings.
+
+The generators catch only ``noise_utils.NoiseEstimationError``, a subclass
+of ``ValueError`` raised when automatic histogram noise estimation fails.
+Direct range estimation propagates this exception. Invalid coordinates,
+beam lengths or centered finite regions still stop script generation.
+
 Estimating ranges directly
 --------------------------
 

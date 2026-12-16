@@ -82,6 +82,11 @@ with intrinsic channel spacing. Two further single-panel figures show moments
 decimal place; moment 1 uses a blue-red colormap. The moments use the shared crop and are saved as
 `<script stem>_mom01.png` and `<script stem>_mom02.png`. The flux profile assumes Jy/beam data with beam metadata.
 Noise and range estimation in both generators assume PB-corrected intensities.
+Both generators reject constant inputs with `ValueError` before writing a script.
+If the noise fit fails on varying data, both generators warn and round the full data
+limits to three significant digits. The script comments out the noise fit and sets
+an editable provisional `d.sigma` to 1% of the absolute peak.
+Review this value before interpreting fits or thresholds.
 Both generators return an absolute pathlib.Path and write the script
 without executing it.
 See the [script-generation guide](docs/script_generation.rst).

@@ -690,8 +690,8 @@ class AstroData():
             TypeError: pbcor is not a Python bool, or data is not a NumPy
                 array.
             ValueError: Data, axes, noise, beam, or the centered finite
-                region are unsuitable. Errors from noise fitting also
-                propagate when sigma=None or pbcor=True.
+                region are unsuitable.
+            NoiseEstimationError: Automatic histogram noise estimation failed.
         """
         v = self.v if (isinstance(self.data, np.ndarray)
                        and self.data.ndim == 3) else None
