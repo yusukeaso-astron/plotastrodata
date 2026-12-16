@@ -4,7 +4,7 @@ from typing import Any, Callable
 
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.special import erf
+from scipy.special import erf, ndtri
 
 from plotastrodata._type_utils import (
     BeamInput,
@@ -205,6 +205,24 @@ def select_noise(data: np.ndarray, sigma: str) -> np.ndarray:
     return n.ravel()
 
 
+# The central 50% of a Gaussian leaves 25% in each tail, so its upper
+# boundary is at the 75th percentile.
+_GAUSSIAN_MEDIAN_SQUARE = float(ndtri(0.75)**2)
+
+
+def _median_scale(data: np.ndarray, center: FloatScalar = 0.0) -> FloatInput:
+    """Evaluate sqrt(median((data - center)**2) / C) without squaring."""
+    deviations = np.abs(np.subtract(data, center,
+                                    dtype=np.result_type(data, np.float64)))
+    lo, hi = (data.size - 1) // 2, data.size // 2
+    deviations.partition((lo, hi))
+    if lo == hi:
+        return deviations[hi] / np.sqrt(_GAUSSIAN_MEDIAN_SQUARE)
+    # Average the middle squares, avoiding overflow and underflow.
+    return (np.hypot(deviations[lo], deviations[hi])
+            / np.sqrt(2 * _GAUSSIAN_MEDIAN_SQUARE))
+
+
 class Noise:
     """This class holds the data selected as noise, histogram, and
     best-fit function.
@@ -223,9 +241,9 @@ class Noise:
     '(no string)': calculate the mean and standard deviation.
 
     Always stores the selected-data mean and standard deviation as m0
-    and s0, and the median and Gaussian-scaled MAD as med and mad.
-    mad is 1.4826022185 * median(abs(data - med)). Histogram methods
-    use med and mad for scaling; mean and std still come from the fit.
+    and s0, and the median and Gaussian-scaled dispersion as med and smed.
+    smed is sqrt(median((data - med)**2) / 0.4549364231). Histogram methods
+    use med and smed for scaling; mean and std still come from the fit.
     Ordinary scalar statistics are Python floats; extended-precision
     NumPy floating scalars are preserved.
 
@@ -239,11 +257,24 @@ class Noise:
             raise ValueError('Noise estimation requires at least'
                              ' two selected finite pixels.')
         self.sigma = sigma
-        self.m0 = _normalize_float(np.mean(self.data))
-        self.s0 = _normalize_float(np.std(self.data))
-        self.med = _normalize_float(np.median(self.data))
-        self.mad = _normalize_float(
-            1.4826022185 * np.median(np.abs(self.data - self.med)))
+        values = self.data.astype(np.result_type(self.data, np.float64),
+                                  copy=False)
+        with np.errstate(over='ignore', under='ignore', invalid='ignore'):
+            mean, std = np.mean(values), np.std(values)
+            median = np.median(values)
+            # Retry when the sum or squared deviations exceed dtype limits.
+            if not np.isfinite(std) or std == 0 or not np.isfinite(median):
+                scale = np.max(np.abs(values))
+                if 0 < scale < np.inf:
+                    scaled = values / scale
+                    mean = np.mean(scaled) * scale
+                    std = np.std(scaled) * scale
+                    if not np.isfinite(median):
+                        median = np.median(scaled) * scale
+        self.m0 = _normalize_float(mean)
+        self.s0 = _normalize_float(std)
+        self.med = _normalize_float(median)
+        self.smed = _normalize_float(_median_scale(values, self.med))
         if not np.isfinite(self.s0):
             raise ValueError('Noise estimation requires selected pixels'
                              ' with finite values.')
@@ -251,10 +282,10 @@ class Noise:
     def gen_histogram(self, **kwargs: Any) -> None:
         """Generate a pair of histogram and bins using numpy.histogram.
 
-        The histogram uses (data - self.med) / self.mad, where med is
-        the selected-data median and mad is the Gaussian-scaled MAD
-        (1.4826022185 times the median absolute deviation).
-        A zero MAD raises ValueError, including for quantized or mostly
+        The histogram uses (data - self.med) / self.smed, where med is
+        the selected-data median and smed is the Gaussian-scaled dispersion
+        computed from median squared deviations.
+        A zero smed raises ValueError, including for quantized or mostly
         constant data. m0 and s0 remain the ordinary mean and std.
         Ordinary scalar statistics use Python floats;
         extended-precision scalar statistics are preserved.
@@ -269,15 +300,15 @@ class Noise:
             density=False plots counts instead of densities. Uneven edges
             raise ValueError; equal widths are checked with rtol=1e-5, atol=0.
         """
-        if self.mad == 0:
+        if self.smed == 0:
             raise ValueError('Histogram noise estimation requires'
-                             ' selected pixels with nonzero MAD.')
+                             ' selected pixels with nonzero smed.')
         _kw = {'bins': 100, 'range': (-3.5, 3.5), 'density': True}
         _kw.update(kwargs)
         if _kw.get('weights') is not None:
             raise ValueError('Noise histograms currently support'
                              ' unweighted data only.')
-        n = (self.data - self.med) / self.mad
+        n = (self.data - self.med) / self.smed
         hist, edges = np.histogram(n, **_kw)
         width = _uniform_bin_width(edges)
         counts, _ = np.histogram(n, bins=edges)
@@ -342,8 +373,8 @@ class Noise:
                 " or 'out,hist'.",
                 UserWarning, stacklevel=2,
             )
-        self.mean = _normalize_float(self.popt[1] * self.mad + self.med)
-        self.std = _normalize_float(self.popt[0] * self.mad)
+        self.mean = _normalize_float(self.popt[1] * self.smed + self.med)
+        self.std = _normalize_float(self.popt[0] * self.smed)
         self.model = model(self.hbin, *self.popt)
         if not self.density:
             self.model = self.model * self.bin_width * np.sum(self.counts)
@@ -365,7 +396,7 @@ class Noise:
         fig, ax = plt.subplots()
         ax.plot(self.hbin, self.hist, drawstyle='steps-mid')
         ax.plot(self.hbin, self.model, '-')
-        ax.set_xlabel('(noise - med) / mad')
+        ax.set_xlabel('(noise - med) / smed')
         ax.set_ylabel('Probability density' if self.density else 'Count')
         close_figure(fig, savefig, show)
 
@@ -385,6 +416,8 @@ def estimate_rms(data: np.ndarray,
         sigma (float or numbers.Number or str or None): A numeric value
             to use directly, None, or Noise selection/estimation methods
             such as 'edge,neg,hist-pbcor'. Defaults to 'hist'.
+            'med' uses the same normalization as Noise.smed with
+            deviations measured from zero.
 
     Returns:
         float or np.longdouble or numbers.Number or None: Computed noise
@@ -408,7 +441,7 @@ def estimate_rms(data: np.ndarray,
         noise = n.std
     elif 'med' in sigma:
         ave = 0
-        noise = np.sqrt(np.median(n.data**2) / 0.454936)
+        noise = _median_scale(n.data)
     else:
         ave = n.m0
         noise = n.s0
