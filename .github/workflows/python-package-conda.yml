@@ -5,6 +5,10 @@ on: [push]
 jobs:
   build-linux:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.13', '3.15']
     defaults:
       run:
         shell: bash -el {0}
@@ -18,10 +22,10 @@ jobs:
           miniforge-version: latest
           activate-environment: plotastrodata
           environment-file: environment.yml
-          python-version: '3.13'
+          python-version: ${{ matrix.python-version }}
 
       - name: Install test tools
-        run: conda install --yes flake8 pytest
+        run: conda install --yes "python=${{ matrix.python-version }}" flake8 pytest
 
       - name: Lint with flake8
         run: |
@@ -29,4 +33,4 @@ jobs:
           flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
       - name: Test with pytest
-        run: pytest
+        run: python -m pytest
