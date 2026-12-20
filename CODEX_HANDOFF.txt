@@ -1,10 +1,10 @@
 plotastrodata — handoff for the next Codex session
 
 Start here
-Read AGENTS.md and inspect git status -sb -uall and git diff. Continue the
-integrated review of the import optimizations on branch forPy315. The
-module-by-module review is complete. Preserve the current working tree.
-There is no need to reapply a stash. Check for any new user changes first.
+Read AGENTS.md and check git status -sb -uall and git log -4 --oneline.
+The module reviews and integrated review are complete. All import changes
+and regression tests are committed. No stash recovery or integration commit
+is pending. Keep future Python 3.15 experiments separate from this phase.
 
 Keep Python >=3.11 for this phase. Python 3.12 remains important. Revisit
 dropping 3.11 only if a substantial benefit emerges and the maintainer agrees.
@@ -13,15 +13,14 @@ conventions and generated scripts compatible. The maintainer prefers no
 Python 3.15 testing note in the README.
 
 Repository state at handoff
-Branch forPy315 is at fa7fee6, matching the local origin/forPy315 ref.
-- ecd2ccd (main) includes Python classifiers and the GitHub Actions matrix
-  for Python 3.11, 3.13 and 3.15.
-- 2cb10ce committed the import optimizations and all four helper modules.
-- fa7fee6 removed the tracked handoff. This restored copy is local only.
-There are no pending changes to tracked files. The 13 recovered test files
-and CODEX_HANDOFF.txt are untracked. Keep the handoff out of commits and
-distributions. Preserve the tests. A fresh clone or git archive of HEAD
-will omit them until they are committed.
+Branch forPy315 was clean at 192f4b3 before this handoff edit and matched
+the local origin/forPy315 ref. CODEX_HANDOFF.txt is tracked.
+- ecd2ccd added Python classifiers and the GitHub Actions matrix for
+  Python 3.11, 3.13 and 3.15.
+- 2cb10ce committed the import optimizations and four helper modules.
+- 1f3c8c1 committed the 13 recovered regression files and this handoff.
+- 192f4b3 completed the integrated review, including compatibility fixes,
+  distribution fixtures, documentation and tests/test_import_compatibility.py.
 
 Recovered regression tests
 The earlier count of 12 missed test_numerical_utils.py. Recovery is complete.
@@ -41,7 +40,11 @@ All 13 matched the original cached source hashes for both Python versions.
   tests/test_script_utils.py
   tests/test_type_utils.py
 
-The four committed helpers in plotastrodata/ are required.
+The integrated review added 15 tests in tests/test_import_compatibility.py.
+There are now 14 test files under tests/ and 51 focused tests in total.
+
+The five import-related helpers in plotastrodata/ are required.
+  _lazy_exports.py     On-demand access to 29 historical package imports
   _grid_utils.py       NumPy grid helpers re-exported by other_utils
   _input_types.py      Numeric and path aliases without Pydantic
   _lazy_types.py       On-demand types for runtime annotation resolution
@@ -57,13 +60,23 @@ Pillow remains eager in pngpdf_utils for the public LANCZOS default.
 const_utils keeps its Astropy-derived constants eager. Consumers defer
 importing it. matrix_utils, los_utils and _validation_utils needed no edits.
 
-Verification already performed
-- After recovery, python -m pytest -q tests passed all 36 tests on both
-  local Conda environments, py314 (3.14.1) and py315 (3.15.3).
-  Python 3.11 grammar checks passed. Runtime testing on 3.11 and 3.13
-  remains unverified in this session.
-- The separate root test_plotastrodata.py image comparison passed on py315
-  during the review. Rerun it on the final tree. It skips animation.
+Integrated review results
+- All 51 focused tests passed locally on Python 3.11, 3.12, 3.13, 3.14 and
+  3.15. Python 3.11 was verified at runtime. Remote CI was not checked.
+- The root image comparison passed on 3.11 and 3.15. The final 3.15 run
+  passed all 52 tests together. Animation is excluded.
+- Built a wheel and source distribution. Verified all 23 package modules
+  against the archives and installed files. Installed the wheel in isolated
+  environments and tested outside the checkout. The extracted source
+  distribution passed the focused tests on 3.14.
+- MANIFEST.in now includes example_data/test2D.fits and test3D.fits for
+  the source distribution tests. The wheel excludes these fixtures.
+- Restored 29 named imports through module __getattr__ while retaining
+  deferred loading. Wildcard imports were not part of this compatibility test.
+- Fixed three Sphinx warnings and documented Pydantic alias loading.
+  The HTML build passed with warnings treated as errors and notebook
+  execution disabled. CI-level Flake8 checks and git diff --check passed.
+- The package version, dependencies and Python minimum stayed unchanged.
 - Prior comparisons included seeded Gaussian fits, FITS and swapped-axis
   outputs, noise estimates, FFT results, coordinate transformations, PNG/PDF
   composition and byte-identical generated image and cube scripts.
@@ -72,35 +85,18 @@ Verification already performed
   fft_utils 1.626 to 0.095 s and script_utils 2.029 to 0.097 s.
   These are local import timings. First-use cost can move into function calls.
 
-Remaining work, in priority order
-1. Review git diff ecd2ccd..HEAD -- plotastrodata/ and inspect the 13 test
-   files separately. Plain git diff omits both committed and untracked work.
-   Check imports in fresh processes,
-   runtime type hints, re-exports, import order and possible circular imports.
-   Check public signatures and previously available names. Preserve Python
-   scalar normalization, np.longdouble, array dtypes and 0D arrays per
-   AGENTS.md. Check swapxy, beam and PV behavior against those instructions.
-2. Build a wheel and source distribution from a clean temporary copy that
-   includes the new helpers. Inspect both archives, install in an isolated
-   environment and smoke-test outside the checkout to avoid importing local
-   sources. Verify the minimum Python runtime if available and check CI results
-   when available. Do not claim an untested interpreter passed.
-3. Rerun python -m pytest -q tests after any fixes. For the full suite,
-   use a disposable copy containing plotastrodata/, tests/, example.py,
-   test_plotastrodata.py and example_data/. Run from that copy's root with
-   MPLBACKEND=Agg and python -m pytest -q. The root test executes example
-   code during collection, moves PNGs and clears example_data/output/*.png.
-   Avoid running it in a directory with valuable figures. Use a writable
-   MPLCONFIGDIR if needed. Check git diff --check and CI lint rules. Some
-   existing Ruff warnings were left outside the import review.
-4. Check README, docs/, API documentation and local main.tex for consistency.
-   main.tex was updated for the lazy validated aliases. Follow AGENTS.md on
-   manual maintenance and what belongs in public documentation.
-5. Summarize findings and fixes. The import changes are already committed.
-   If asked to commit the recovered tests, include all 13 listed files in a
-   follow-up test commit. Check the staged diff and exclude CODEX_HANDOFF.txt.
-   Keep future Python-specific experiments separate. No commit or push was
-   requested during recovery or this handoff update.
+How to repeat verification after future edits
+Run python -m pytest -q tests for the focused suite. For the full suite,
+use a disposable copy containing plotastrodata/, tests/, example.py,
+test_plotastrodata.py and example_data/. From its root, run
+MPLBACKEND=Agg python -m pytest -q with a writable MPLCONFIGDIR.
+The root test executes example code during collection, moves PNGs and
+clears example_data/output/*.png. Protect existing figures.
+
+Build with python -m build in a clean copy. Check both archives and test
+the installed wheel from outside the checkout. For the documentation check,
+run python -m sphinx -W -b html -D nb_execution_mode=off docs docs/_build/html.
+Follow AGENTS.md for manual maintenance and public documentation.
 
 Possible later work
 Profile real workloads with Python 3.15's sampling profiler. Consider
