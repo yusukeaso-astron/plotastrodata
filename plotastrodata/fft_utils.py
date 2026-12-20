@@ -1,6 +1,5 @@
-from typing import Callable
+from collections.abc import Callable
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from plotastrodata._type_utils import (
@@ -10,8 +9,6 @@ from plotastrodata._type_utils import (
     _normalize_float,
 )
 from plotastrodata._validation_utils import _require_integer
-from plotastrodata.fits_utils import fits2data
-from plotastrodata.other_utils import close_figure
 
 
 def shiftphase(F: np.ndarray, u: np.ndarray,
@@ -275,7 +272,7 @@ def ifftcentering2(F: np.ndarray,
     return f, x, y
 
 
-class FftCentering():
+class FftCentering:
     """Set FFT conditions and functions.
 
     Args:
@@ -440,6 +437,8 @@ def fftfits(fitsimage: PathInput,
         tuple: (F, u, v). F is FFT of f in the unit of Jy. u and v are
         1D arrays in the unit of lambda or meter if lam it not unity.
     """
+    from plotastrodata.fits_utils import fits2data
+
     f, (x, y, v), _, _, _ = fits2data(fitsimage, center=center)
     if xlim is not None and ylim is not None:
         f, x, y = zeropadding(f, x, y, xlim, ylim)
@@ -448,6 +447,10 @@ def fftfits(fitsimage: PathInput,
     F, u, v = fftcentering2(f, x * arcsec, y * arcsec)
     u, v = u * lam, v * lam
     if savefig is not None or show:
+        import matplotlib.pyplot as plt
+
+        from plotastrodata.other_utils import close_figure
+
         fig, ax = plt.subplots(2, 2, figsize=(10, 8))
         m = ax[0, 0].pcolormesh(u, v, np.real(F), cmap='jet')
         fig.colorbar(m, ax=ax[0, 0], label='Real', format='%.1e')

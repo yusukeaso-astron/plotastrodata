@@ -1,9 +1,9 @@
 import numpy as np
-from astropy import units
-from astropy.coordinates import FK4, FK5, BaseCoordinateFrame, SkyCoord
+
+from plotastrodata import _lazy_types as _types
 
 
-def _updateframe(frame: str) -> str | FK4 | FK5:
+def _updateframe(frame: str) -> 'str | _types.FK4 | _types.FK5':
     """Internal function to str frame to astropy frame.
 
     Args:
@@ -17,8 +17,12 @@ def _updateframe(frame: str) -> str | FK4 | FK5:
     if 'ICRS' in frame:
         a = 'icrs'
     elif 'J2000' in frame or 'FK5' in frame:
+        from astropy.coordinates import FK5
+
         a = FK5(equinox='J2000')
     elif 'B1950' in frame or 'FK4' in frame:
+        from astropy.coordinates import FK4
+
         a = FK4(equinox='B1950')
     elif isinstance(frame, str):
         print(f'Unknown frame ({frame}) was found. Use ICRS instead.')
@@ -30,7 +34,7 @@ def _updateframe(frame: str) -> str | FK4 | FK5:
 
 def _getframe(coord: str | list | tuple | np.ndarray, *, as_frame: bool = False
               ) -> tuple[str | list | np.ndarray,
-                         str | BaseCoordinateFrame | None,
+                         'str | _types.BaseCoordinateFrame | None',
                          str | None]:
     """Separate coordinate strings from their optional frame prefixes.
 
@@ -68,6 +72,8 @@ def _getframe(coord: str | list | tuple | np.ndarray, *, as_frame: bool = False
     if values.ndim == 0 or not isinstance(coord, np.ndarray):
         hmsdms = hmsdms.tolist()
     if as_frame:
+        from astropy.coordinates import SkyCoord
+
         if values.ndim == 0:
             frame = SkyCoord(hmsdms, frame=frame).frame
         else:
@@ -100,6 +106,8 @@ def coord2xy(coords: str | list | tuple | np.ndarray,
         The shape of alphas and deltas is the input shape. With a single
         input, the output is [alpha0, delta0].
     """
+    from astropy.coordinates import SkyCoord
+
     coordorg, frameorg_in, _ = _getframe(coordorg)
     frameorg = frameorg_in if frameorg is None else _updateframe(frameorg)
     coords, frame_in, _ = _getframe(coords)
@@ -144,6 +152,9 @@ def xy2coord(xy: list | tuple | np.ndarray,
         array of strings with shape xy.shape[1:]. Frame prefixes are applied
         to each coordinate individually, including for multidimensional arrays.
     """
+    from astropy import units
+    from astropy.coordinates import SkyCoord
+
     coordorg, frameorg_in, framenameorg = _getframe(coordorg)
     frameorg = frameorg_in if frameorg is None else _updateframe(frameorg)
     framename = framenameorg if frame is None else frame

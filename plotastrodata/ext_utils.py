@@ -4,7 +4,6 @@ from typing import Any
 
 import numpy as np
 
-from plotastrodata import const_utils as cu
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -68,6 +67,8 @@ def BnuT(T: FloatInput | np.ndarray = 30,
         scalars and computed array dtypes are preserved. Array inputs, including
         zero-dimensional arrays, produce arrays.
     """
+    from plotastrodata import const_utils as cu
+
     result = 2 * cu.h * nu**3 / cu.c**2 / (np.exp(cu.h * nu / cu.k_B / T) - 1)
     array_output = isinstance(T, np.ndarray) or isinstance(nu, np.ndarray)
     return _normalize_float(result, force_float=True, array_output=array_output)
@@ -90,6 +91,8 @@ def JnuT(T: FloatInput | np.ndarray = 30,
         scalars and computed array dtypes are preserved. Array inputs, including
         zero-dimensional arrays, produce arrays.
     """
+    from plotastrodata import const_utils as cu
+
     result = cu.h * nu / cu.k_B / (np.exp(cu.h * nu / cu.k_B / T) - 1)
     array_output = isinstance(T, np.ndarray) or isinstance(nu, np.ndarray)
     return _normalize_float(result, force_float=True, array_output=array_output)

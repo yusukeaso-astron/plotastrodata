@@ -1,0 +1,83 @@
+plotastrodata — handoff for the next Codex session
+
+Start here
+Read AGENTS.md and inspect git status -sb -uall and git diff. Continue the
+integrated review of the import optimizations on branch forPy315. The
+module-by-module review is complete. Preserve the current working tree.
+There is no need to reapply a stash. Check for any new user changes first.
+
+Keep Python >=3.11 for this phase. Python 3.12 remains important. Revisit
+dropping 3.11 only if a substantial benefit emerges and the maintainer agrees.
+Keep the existing dependencies, public APIs, numerical results, plotting
+conventions and generated scripts compatible. The maintainer prefers no
+Python 3.15 testing note in the README.
+
+Repository state at handoff
+HEAD ecd2ccd (Python 3.15) already includes the Python classifiers and
+GitHub Actions matrix for 3.11, 3.13 and 3.15. Import optimizations remain
+uncommitted. There are 12 modified package files, four untracked helpers
+and 12 untracked test files. Ordinary git diff omits the untracked files.
+Keep this handoff local and exclude it from the package and any commit.
+
+The four new helpers in plotastrodata/ are required for this working tree.
+  _grid_utils.py       NumPy grid helpers re-exported by other_utils
+  _input_types.py      Numeric and path aliases without Pydantic
+  _lazy_types.py       On-demand types for runtime annotation resolution
+  _validated_types.py  Pydantic validators and validated aliases exposed
+                       through _type_utils.__getattr__
+
+What changed
+Heavy dependencies are imported near their use in FITS I/O, analysis,
+plotting, fitting, noise, FFT, coordinates, scripts and external helpers.
+Noise estimation uses statistics.NormalDist for the Gaussian 75th percentile.
+Matplotlib and plt.ioff() remain eager in plot_utils to preserve behavior.
+Pillow remains eager in pngpdf_utils for the public LANCZOS default.
+const_utils keeps its Astropy-derived constants eager. Consumers defer
+importing it. matrix_utils, los_utils and _validation_utils needed no edits.
+
+Verification already performed
+- python -m pytest -q tests passed all 36 tests on local Conda py314 and
+  py315. Python 3.11 grammar checks passed, but 3.11 runtime is unverified.
+- The separate root test_plotastrodata.py image comparison passed on py315
+  during the review. Rerun it on the final tree. It skips animation.
+- Prior comparisons included seeded Gaussian fits, FITS and swapped-axis
+  outputs, noise estimates, FFT results, coordinate transformations, PNG/PDF
+  composition and byte-identical generated image and cube scripts.
+- Median fresh-process import times on py315 versus HEAD (three runs)
+  included plot_utils 3.162 to 0.771 s, analysis_utils 3.033 to 0.340 s,
+  fft_utils 1.626 to 0.095 s and script_utils 2.029 to 0.097 s.
+  These are local import timings. First-use cost can move into function calls.
+
+Remaining work, in priority order
+1. Review the combined diff and new files. Check imports in fresh processes,
+   runtime type hints, re-exports, import order and possible circular imports.
+   Check public signatures and previously available names. Preserve Python
+   scalar normalization, np.longdouble, array dtypes and 0D arrays per
+   AGENTS.md. Check swapxy, beam and PV behavior against those instructions.
+2. Build a wheel and source distribution from a clean temporary copy that
+   includes the new helpers. Inspect both archives, install in an isolated
+   environment and smoke-test outside the checkout to avoid importing local
+   sources. Verify the minimum Python runtime if available and check CI results
+   when available. Do not claim an untested interpreter passed.
+3. Run python -m pytest -q tests in py314 and py315. For the full suite,
+   use a disposable copy containing plotastrodata/, tests/, example.py,
+   test_plotastrodata.py and example_data/. Run from that copy's root with
+   MPLBACKEND=Agg and python -m pytest -q. The root test executes example
+   code during collection, moves PNGs and clears example_data/output/*.png.
+   Avoid running it in a directory with valuable figures. Use a writable
+   MPLCONFIGDIR if needed. Check git diff --check and CI lint rules. Some
+   existing Ruff warnings were left outside the import review.
+4. Check README, docs/, API documentation and local main.tex for consistency.
+   main.tex was updated for the lazy validated aliases. Follow AGENTS.md on
+   manual maintenance and what belongs in public documentation.
+5. Summarize findings and fixes. Keep the import changes and regression tests
+   together in a separate commit from future Python-specific experiments.
+   No commit or push was requested in the handoff. Follow the user's next
+   instructions for Git actions.
+
+Possible later work
+Profile real workloads with Python 3.15's sampling profiler. Consider
+__lazy_modules__ only if benchmarks support it and older versions still work.
+Avoid 3.15-only syntax while 3.11 is supported. The Linux example.py failure
+was an unavailable Matplotlib FFmpeg writer. An optional Pillow GIF fallback
+was discussed but has not been implemented or approved as part of this work.

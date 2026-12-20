@@ -7,11 +7,30 @@ explicitly requests scalar output.
 """
 
 from dataclasses import field
-from os import PathLike
-from typing import Annotated, Any, Callable, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 import numpy as np
-from pydantic import WrapValidator
+
+from plotastrodata._input_types import (
+    FloatInput,
+    IntegerScalar,
+    PathInput,
+    RealScalar,
+)
+
+if TYPE_CHECKING:
+    from plotastrodata._validated_types import (
+        ValidatedBeams,
+        ValidatedBeamTriple,
+        ValidatedFloat,
+    )
+
+__all__ = [
+    'BeamInput', 'FloatInput', 'FloatScalar', 'GaussianShape', 'IntegerScalar',
+    'PathInput', 'Position', 'PositionPair', 'Positions', 'RealScalar',
+    'RealSequence', 'ValidatedBeamTriple', 'ValidatedBeams', 'ValidatedFloat',
+]
+
 
 # Computed floating scalars preserve extended precision.
 FloatScalar = float | np.longdouble
@@ -20,30 +39,15 @@ FloatScalar = float | np.longdouble
 GaussianShape = tuple[FloatScalar, FloatScalar, FloatScalar]
 
 # Shared input types; validated settings are separate from uncoerced inputs.
-IntegerScalar = int | np.integer
-FloatInput = float | np.floating
-PathInput = str | PathLike[str]
-RealScalar = IntegerScalar | FloatInput
 RealSequence = list[RealScalar] | tuple[RealScalar, ...] | np.ndarray
 PositionPair = tuple[RealScalar, RealScalar] | list[RealScalar] | np.ndarray
 Position = str | PositionPair
 Positions = Position | list[Position] | tuple[Position, ...]
 
-
-def _validate_float(value: Any, handler: Callable) -> FloatScalar:
-    """Preserve extended precision before Pydantic coerces other values."""
-    return value if isinstance(value, np.longdouble) else handler(value)
-
-
-ValidatedFloat = Annotated[FloatScalar, WrapValidator(_validate_float)]
-
 # Raw analysis inputs retain their containers and scalar types.
 BeamInput = np.ndarray | list[RealScalar | None] | tuple[RealScalar | None,
                                                          RealScalar | None,
                                                          RealScalar | None]
-# Plotting converts inputs to lists and validates shape/completeness separately.
-ValidatedBeamTriple = list[ValidatedFloat | None]
-ValidatedBeams = ValidatedBeamTriple | list[ValidatedBeamTriple]
 
 _FloatNormalizationInput = RealScalar | np.ndarray
 _FloatNormalizationResult = IntegerScalar | FloatScalar | np.ndarray
@@ -111,3 +115,12 @@ def _normalize_float(value: _FloatNormalizationInput, *,
 def _internal_field() -> Any:
     """Create a fresh field for internal state populated after initialization."""
     return field(init=False, default=None, repr=False, compare=False)
+
+
+def __getattr__(name: str) -> Any:
+    """Keep validated aliases available here without loading Pydantic eagerly."""
+    if name in ('ValidatedFloat', 'ValidatedBeamTriple', 'ValidatedBeams'):
+        from plotastrodata import _validated_types
+
+        return getattr(_validated_types, name)
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

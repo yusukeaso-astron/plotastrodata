@@ -1,10 +1,10 @@
 import numbers
 import warnings
-from typing import Any, Callable
+from collections.abc import Callable
+from statistics import NormalDist
+from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
-from scipy.special import erf, ndtri
 
 from plotastrodata._type_utils import (
     BeamInput,
@@ -16,16 +16,15 @@ from plotastrodata._type_utils import (
 )
 from plotastrodata._validation_utils import (
     _is_uniform_spacing,
+    _require_integer,
     _require_positive_real_scalar,
-    _require_integer
 )
-from plotastrodata.fitting_utils import EmceeCorner
 from plotastrodata.other_utils import (
     _estimate_ranges,
     _get_minarea_margin,
     _get_valid_radius,
     _validate_range_inputs,
-    close_figure
+    close_figure,
 )
 
 
@@ -155,6 +154,8 @@ def gauss_pbcor(x: FloatInput | np.ndarray,
         arrays, produce arrays with the computed dtype. The analytic x=0
         limit follows the same scalar/array output rule.
     """
+    from scipy.special import erf
+
     x1 = (x - m) / np.sqrt(2) / s
     x0 = (x * 2**(-R**2) - m) / np.sqrt(2) / s
     p = erf(x1) - erf(x0)
@@ -212,7 +213,7 @@ def select_noise(data: np.ndarray, sigma: str) -> np.ndarray:
 
 # The central 50% of a Gaussian leaves 25% in each tail, so its upper
 # boundary is at the 75th percentile.
-_GAUSSIAN_MEDIAN_SQUARE = float(ndtri(0.75)**2)
+_GAUSSIAN_MEDIAN_SQUARE = NormalDist().inv_cdf(0.75)**2
 
 
 def _median_scale(data: np.ndarray, center: FloatScalar = 0.0) -> FloatInput:
@@ -352,6 +353,8 @@ class Noise:
             ``nburnin=0``. User-supplied keyword arguments override
             these values.
         """
+        from plotastrodata.fitting_utils import EmceeCorner
+
         _kw = {'nwalkersperdim': 4, 'nsteps': 200, 'nburnin': 0}
         _kw.update(kwargs)
         if not hasattr(self, 'hist'):
@@ -398,6 +401,8 @@ class Noise:
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
+        import matplotlib.pyplot as plt
+
         if not hasattr(self, 'model'):
             self.fit_histogram()
             print('Noise.fit_histogram() was done with default arguments.')

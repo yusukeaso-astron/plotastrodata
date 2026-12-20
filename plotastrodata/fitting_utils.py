@@ -1,19 +1,17 @@
-"""Fitting utilities with sampling dependencies loaded on demand."""
+"""Fitting utilities with sampling and plotting dependencies loaded on demand."""
 
 from __future__ import annotations
 
-import pickle
 import warnings
+from collections.abc import Callable
 from functools import partial
 from importlib import import_module
-from multiprocessing import Pool
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.figure import Figure
 
+from plotastrodata import _lazy_types as _types
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -24,7 +22,6 @@ from plotastrodata._type_utils import (
 )
 from plotastrodata._validation_utils import _require_integer
 from plotastrodata.matrix_utils import Mrot, dot2d
-from plotastrodata.other_utils import close_figure
 
 if TYPE_CHECKING:
     import emcee
@@ -228,6 +225,8 @@ class EmceeCorner():
                               'logl': self.logl, 'logp': self.logp}
         else:
             if ncores > 1:
+                import pickle
+
                 try:
                     pickle.dumps(self.logl)
                 except (pickle.PicklingError, AttributeError, TypeError) as exc:
@@ -243,6 +242,8 @@ class EmceeCorner():
                               'args': (self.logl, self.bounds,
                                        global_progressbar and ncores == 1)}
         if ncores > 1:
+            from multiprocessing import Pool
+
             with Pool(ncores) as pool:
                 sampler = sampler_cls(**sampler_kwargs, pool=pool)
                 # This run_mcmc is duplicated so sampling finishes before the pool closes.
@@ -386,6 +387,8 @@ class EmceeCorner():
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
+        from plotastrodata.other_utils import close_figure
+
         corner = _import_fitting_package("corner")
         if labels is None:
             labels = [f'Par {i:d}' for i in range(self.dim)]
@@ -423,6 +426,10 @@ class EmceeCorner():
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
+        import matplotlib.pyplot as plt
+
+        from plotastrodata.other_utils import close_figure
+
         if labels is None:
             labels = [f'Par {i:d}' for i in range(self.dim)]
         if ylim is None:
@@ -523,8 +530,10 @@ class EmceeCorner():
         self.arrdim_r = arrdim_r
         self._set_results_posteriorongrid()
 
-    def _i_eq_j(self, fig: Figure, ax: np.ndarray,
+    def _i_eq_j(self, fig: _types.Figure, ax: np.ndarray,
                 i: int, k: int) -> None:
+        import matplotlib.pyplot as plt
+
         x = self.pargrid
         y = self.p1d
         s0 = self.pmid[i]
@@ -550,8 +559,10 @@ class EmceeCorner():
         else:
             plt.setp(ax[k].get_xticklabels(), visible=False)
 
-    def _i_neq_j(self, fig: Figure, ax: np.ndarray,
+    def _i_neq_j(self, fig: _types.Figure, ax: np.ndarray,
                  i: int, j: int, k: int) -> None:
+        import matplotlib.pyplot as plt
+
         x = self.pargrid
         sharex = ax[self.dim * (i - 1) + j]
         sharey = ax[self.dim * i + (j - 1)] if j > 1 else None
@@ -604,6 +615,10 @@ class EmceeCorner():
                 matplotlib.pyplot.plt.contour() relative to the peak.
                 Defaults to [exp(-0.5*3^2), exp(-0.5*2^2), exp(-0.5*1^2)].
         """
+        import matplotlib.pyplot as plt
+
+        from plotastrodata.other_utils import close_figure
+
         if labels is None:
             labels = [f'Par {i:d}' for i in self.arrdim]
         if cornerrange is None:

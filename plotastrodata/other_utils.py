@@ -2,12 +2,10 @@ import warnings
 from os import PathLike
 from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.figure import Figure
-from scipy import ndimage
-from scipy.interpolate import RegularGridInterpolator as RGI
 
+from plotastrodata import _lazy_types as _types
+from plotastrodata._grid_utils import isdeg, nearest_index, trim
 from plotastrodata._type_utils import (
     BeamInput,
     FloatScalar,
@@ -20,95 +18,17 @@ from plotastrodata._validation_utils import (
     _require_positive_real_scalar,
 )
 
-
-def isdeg(s: Any) -> bool:
-    """Whether the given string means degree.
-
-    Args:
-        s (str): The string to be checked.
-
-    Returns:
-        bool: Whether the given string means degree.
-    """
-    if isinstance(s, str):
-        return s.strip() in ['deg', 'DEG', 'degree', 'DEGREE']
-    else:
-        return False
-
-
-def nearest_index(arr: np.ndarray, x: float = 0) -> int:
-    """Get the index of the input arrary that gives a value nearest to
-    the given value x. np.searchsorted() does not work with a descending
-    array.
-
-    Args:
-        arr (np.ndarray): Sorted array.
-        x (float, optional): Value to approach. Defaults to 0.
-
-    Returns:
-        int: The index that gives a value nearest to x.
-    """
-    return int(np.argmin(np.abs(arr - x)))
-
-
-def trim(data: np.ndarray | None = None, x: np.ndarray | None = None,
-         y: np.ndarray | None = None, v: np.ndarray | None = None,
-         xlim: list[float | None] | None = None,
-         ylim: list[float | None] | None = None,
-         vlim: list[float | None] | None = None,
-         pv: bool = False
-         ) -> tuple[np.ndarray | None, list[np.ndarray | None]]:
-    """Trim 2D or 3D data by given coordinates and their limits.
-
-    Singleton axes are squeezed before selecting spatial/spectral axes.
-    Data that squeeze to a scalar are rejected; data=None trims grids only.
-
-    Args:
-        data (np.ndarray, optional): 2D or 3D array. Defaults to None.
-        x (np.ndarray, optional): 1D array. Defaults to None.
-        y (np.ndarray, optional): 1D array. Defaults to None.
-        v (np.ndarray, optional): 1D array. Defaults to None.
-        xlim (list, optional): [xmin, xmax]. Defaults to None.
-        ylim (list, optional): [ymin, ymax]. Defaults to None.
-        vlim (list, optional): [vmin, vmax]. Defaults to None.
-
-    Returns:
-        tuple: Trimmed (data, [x,y,v]). An axis is left untrimmed when
-        its limit is None or contains None.
-    """
-    def get_bounds(arr: np.ndarray | None,
-                   lim: list[float | None] | None
-                   ) -> tuple[np.ndarray | None, int, int | None]:
-        if arr is None or lim is None or None in lim:
-            return arr, 0, None
-        lo = nearest_index(arr, max(np.min(arr), np.min(lim)))
-        hi = nearest_index(arr, min(np.max(arr), np.max(lim)))
-        lo, hi = sorted((lo, hi))
-        return arr[lo:hi + 1], lo, hi + 1
-
-    xout, i0, i1 = get_bounds(x, xlim)
-    yout, j0, j1 = get_bounds(y, ylim)
-    vout, k0, k1 = get_bounds(v, vlim)
-
-    if data is None:
-        return None, [xout, yout, vout]
-
-    d = np.squeeze(data)
-
-    if d.ndim == 0:
-        raise ValueError('data must be a 2D or 3D array, not a scalar.')
-
-    if d.ndim == 2:
-        if pv:
-            j0, j1 = k0, k1
-        dataout = d[j0:j1, i0:i1]
-    else:
-        d = np.moveaxis(d, [-3, -2, -1], [0, 1, 2])
-        d = d[k0:k1, j0:j1, i0:i1]
-        d = np.moveaxis(d, [0, 1, 2], [-3, -2, -1])
-        dataout = d
-
-    return dataout, [xout, yout, vout]
+__all__ = [
+    'RGIxy',
+    'RGIxyv',
+    'close_figure',
+    'isdeg',
+    'nearest_index',
+    'reform_data',
+    'reform_grid',
+    'to4dim',
+    'trim',
+]
 
 
 def to4dim(data: np.ndarray) -> np.ndarray:
@@ -243,7 +163,7 @@ def reform_data(c: np.ndarray, v_in: np.ndarray | None,
 def RGIxy(y: np.ndarray, x: np.ndarray, data: np.ndarray,
           yxnew: tuple[np.ndarray, np.ndarray] | list[np.ndarray]
           | np.ndarray | None = None,
-          **kwargs: Any) -> RGI | list[RGI] | list[list[RGI]] | np.ndarray:
+          **kwargs: Any) -> '_types.RGI | list[_types.RGI] | list[list[_types.RGI]] | np.ndarray':
     """RGI for x and y at each channel.
 
     Default keyword values:
@@ -266,6 +186,8 @@ def RGIxy(y: np.ndarray, x: np.ndarray, data: np.ndarray,
     if np.ndim(data) not in [2, 3, 4]:
         raise ValueError('data must be a 2D, 3D, or 4D array.')
 
+    from scipy.interpolate import RegularGridInterpolator as RGI
+
     _kw = {'bounds_error': False, 'fill_value': np.nan,
            'method': 'linear'}
     _kw.update(kwargs)
@@ -286,7 +208,7 @@ def RGIxy(y: np.ndarray, x: np.ndarray, data: np.ndarray,
 def RGIxyv(v: np.ndarray, y: np.ndarray, x: np.ndarray, data: np.ndarray,
            vyxnew: tuple[np.ndarray, np.ndarray, np.ndarray]
            | list[np.ndarray] | np.ndarray | None = None,
-           **kwargs: Any) -> RGI | list[RGI] | np.ndarray:
+           **kwargs: Any) -> '_types.RGI | list[_types.RGI] | np.ndarray':
     """RGI in the x-y-v space.
 
     Default keyword values:
@@ -310,6 +232,8 @@ def RGIxyv(v: np.ndarray, y: np.ndarray, x: np.ndarray, data: np.ndarray,
     if np.ndim(data) not in [3, 4]:
         raise ValueError('data must be a 3D or 4D array.')
 
+    from scipy.interpolate import RegularGridInterpolator as RGI
+
     _kw = {'bounds_error': False, 'fill_value': np.nan,
            'method': 'linear'}
     _kw.update(kwargs)
@@ -324,7 +248,7 @@ def RGIxyv(v: np.ndarray, y: np.ndarray, x: np.ndarray, data: np.ndarray,
         return np.squeeze([f3d(tuple(vyxnew)) for f3d in f])
 
 
-def close_figure(fig: Figure,
+def close_figure(fig: '_types.Figure',
                  savefig: dict | PathInput | None = None,
                  show: bool = False, tight: bool = True) -> None:
     """Save, show, and close the figure.
@@ -349,6 +273,8 @@ def close_figure(fig: Figure,
         tight (bool, optional): True means doing fig.tight_layout().
             Defaults to True.
     """
+    import matplotlib.pyplot as plt
+
     savefig0 = {'bbox_inches': 'tight', 'transparent': True}
     if tight:
         fig.tight_layout()
@@ -436,6 +362,8 @@ def _find_emission_bounds(data: np.ndarray, sigma: RealScalar,
     minimum projected spatial footprint. Cubes also require two adjacent
     channels. Input arrays are not modified.
     """
+    from scipy import ndimage
+
     structure = ndimage.generate_binary_structure(data.ndim, 1)
     mask = np.isfinite(data) & (data >= 3 * sigma)
     labels, _ = ndimage.label(mask, structure=structure)

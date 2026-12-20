@@ -10,14 +10,13 @@ from typing import TYPE_CHECKING, Sequence
 
 from PIL import Image
 
-from plotastrodata._type_utils import PathInput, RealScalar
+from plotastrodata._input_types import PathInput, RealScalar
 from plotastrodata._validation_utils import (
     _is_finite_real_scalar,
     _is_positive_real_scalar,
     _require_integer,
     _require_positive_real_scalar,
 )
-
 
 if TYPE_CHECKING:
     from pypdf import PageObject, PdfWriter
@@ -244,8 +243,12 @@ def _pdf_form(page: "PageObject", writer: "PdfWriter"
     Multiple streams and resource cloning still use pypdf's normal limits.
     """
     from pypdf.generic import (
-        ArrayObject, DictionaryObject, FloatObject,
-        NameObject, NumberObject, RectangleObject,
+        ArrayObject,
+        DictionaryObject,
+        FloatObject,
+        NameObject,
+        NumberObject,
+        RectangleObject,
     )
 
     box = page.cropbox
@@ -311,7 +314,10 @@ def _place_pdf_forms(writer: "PdfWriter", forms: Sequence["IndirectObject"],
                      cells: Sequence[tuple[int, int, int, int]]) -> None:
     """Place forms with short drawing commands, retaining their aspect ratios."""
     from pypdf.generic import (
-        DecodedStreamObject, DictionaryObject, FloatObject, NameObject,
+        DecodedStreamObject,
+        DictionaryObject,
+        FloatObject,
+        NameObject,
     )
 
     canvas = writer.add_blank_page(width=canvas_size[0], height=canvas_size[1])

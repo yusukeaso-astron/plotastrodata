@@ -39,10 +39,6 @@ from plotastrodata._validation_utils import (
     _require_positive_real_scalar,
 )
 from plotastrodata.analysis_utils import AstroData, AstroFrame
-from plotastrodata.coord_utils import (
-    _getframe, coord2xy, get_hmdm, get_min, get_sec, xy2coord
-)
-from plotastrodata.fitting_utils import gaussian1d
 from plotastrodata.noise_utils import estimate_rms
 from plotastrodata.other_utils import close_figure, reform_data, reform_grid
 
@@ -882,6 +878,14 @@ def _radec_ticks(center: str, frame_name: str, dec_center: RealScalar,
 
     Round the tick grids around the unchanged center before any display swap.
     """
+    from plotastrodata.coord_utils import (
+        _getframe,
+        get_hmdm,
+        get_min,
+        get_sec,
+        xy2coord,
+    )
+
     def sky_at(xy: list | np.ndarray) -> str | list | np.ndarray:
         # Keep coordinate parsing helpers free of the frame prefix while
         # performing offsets in the supplied frame, not implicit ICRS.
@@ -2048,6 +2052,8 @@ class PlotAstroData(AstroFrame):
         if center is None:
             raise ValueError('set_axis_radec() requires a known center;'
                              ' provide center or fitsimage.')
+        from plotastrodata.coord_utils import _getframe
+
         center, frame, _ = _getframe(center, as_frame=True)
         frame_name = frame.name.upper()
         xlabel = f'R.A. ({frame_name})' if xlabel is None else xlabel
@@ -2166,6 +2172,8 @@ def _prep_plotprofile(width: IntegerScalar,
     if len(coords):
         if d.center is None:
             raise ValueError('Sky-coordinate profiles require a known center.')
+        from plotastrodata.coord_utils import coord2xy
+
         xlist, ylist = coord2xy(coords, d.center) * 3600. * f.dist
         coords = []
     if f.swapxy:
@@ -2333,6 +2341,9 @@ def plotprofile(coords: str | list[str] | tuple[str, ...]
                                    or any(not isinstance(v, types)
                                           for v in values)):
             raise ValueError(f'{name} must contain one valid entry per profile.')
+    if gaussfit:
+        from plotastrodata.fitting_utils import gaussian1d
+
     set_rcparams(20, 'w')
     fig, ax = _set_figax_plotprofile(fig, ax, nrows, ncols, nprof)
     for i in range(nprof):

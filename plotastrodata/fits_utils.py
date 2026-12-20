@@ -2,10 +2,10 @@ import numbers
 from typing import Any, Callable
 
 import numpy as np
-from astropy import units, wcs
+from astropy import units
 from astropy.io import fits
 
-from plotastrodata import const_utils as cu
+from plotastrodata._grid_utils import isdeg, trim
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -16,10 +16,6 @@ from plotastrodata._validation_utils import (
     _is_positive_real_scalar,
     _require_positive_real_scalar,
 )
-from plotastrodata.coord_utils import coord2xy, xy2coord
-from plotastrodata.matrix_utils import dot2d
-from plotastrodata.noise_utils import estimate_rms
-from plotastrodata.other_utils import RGIxy, isdeg, trim
 
 
 def _jy2k_metadata(header: fits.Header | dict[str, Any] | None,
@@ -204,6 +200,8 @@ class FitsData:
         ra_deg = self.get_header('CRVAL1')
         dec_deg = self.get_header('CRVAL2')
         radesys = self.get_header('RADESYS')
+        from plotastrodata.coord_utils import xy2coord
+
         a = xy2coord([ra_deg, dec_deg])
         if radesys is not None:
             a = f'{radesys} {a}'
@@ -299,6 +297,10 @@ class FitsData:
         print(f'WCS rotation was found (CROTA2 = {crota2:f} deg).')
 
     def _rotate_cd(self) -> None:
+        from plotastrodata.coord_utils import coord2xy, xy2coord
+        from plotastrodata.matrix_utils import dot2d
+        from plotastrodata.other_utils import RGIxy
+
         h = self.header
         data = self.get_data()
         ic = len(self.x) // 2
@@ -333,6 +335,8 @@ class FitsData:
         if center is not None and not self.wcsrot:
             coordorg = self.get_center()
             if coordorg is not None:
+                from plotastrodata.coord_utils import coord2xy
+
                 cxy = coord2xy(center, coordorg)
         slabel = ['x', 'y']
 
@@ -378,6 +382,8 @@ class FitsData:
                     if freq == 0:
                         print('v is read as is, because restfreq=0.')
                     else:
+                        from plotastrodata import const_utils as cu
+
                         v = (1 - v / freq) * cu.c_kms - vsys
                 case 'm/s' | 'M/S':
                     print(f'{key}={cunitv} found.')
@@ -522,7 +528,11 @@ def fits2data(fitsimage: PathInput,
     """
     fd = FitsData(fitsimage)
     fd.gen_data(Tb=Tb, log=log, drop=True, restfreq=restfreq)
-    rms = estimate_rms(fd.data, sigma)
+    rms = None
+    if sigma is not None:
+        from plotastrodata.noise_utils import estimate_rms
+
+        rms = estimate_rms(fd.data, sigma)
     fd.gen_grid(center=center, dist=dist, restfreq=restfreq, vsys=vsys, pv=pv)
     fd.trim(pv=pv, **kwargs)
     beam = fd.get_beam(dist=dist)
@@ -544,6 +554,8 @@ def data2fits(d: np.ndarray, h: dict[str, Any] | fits.Header = {},
             '.fits'. Existing files with the same name are overwritten.
             Defaults to 'test'.
     """
+    from astropy import wcs
+
     _h = {} if templatefits is None else FitsData(templatefits).get_header()
     _h.update(h)
     naxis = np.ndim(d)
