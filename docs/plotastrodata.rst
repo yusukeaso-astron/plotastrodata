@@ -108,7 +108,7 @@ plotastrodata.script\_utils module
    :show-inheritance:
 
 plotastrodata.pngpdf\_utils module
----------------------------------
+----------------------------------
 
 .. automodule:: plotastrodata.pngpdf_utils
    :members:

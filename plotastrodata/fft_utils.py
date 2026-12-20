@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 import numpy as np
 
+from plotastrodata._lazy_exports import lazy_exports as _lazy_exports
 from plotastrodata._type_utils import (
     FloatInput,
     IntegerScalar,
@@ -9,6 +10,12 @@ from plotastrodata._type_utils import (
     _normalize_float,
 )
 from plotastrodata._validation_utils import _require_integer
+
+__getattr__ = _lazy_exports(
+    __name__,
+    fits_utils=('fits2data',),
+    other_utils=('close_figure',),
+)
 
 
 def shiftphase(F: np.ndarray, u: np.ndarray,

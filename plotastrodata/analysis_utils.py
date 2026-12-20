@@ -10,6 +10,7 @@ from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
 from plotastrodata import _lazy_types as _types
+from plotastrodata._lazy_exports import lazy_exports as _lazy_exports
 from plotastrodata._type_utils import (
     BeamInput,
     FloatInput,
@@ -34,6 +35,13 @@ from plotastrodata._validation_utils import (
 from plotastrodata.matrix_utils import Mfac, Mrot, dot2d
 from plotastrodata.noise_utils import estimate_ranges, estimate_rms
 from plotastrodata.other_utils import RGIxy, RGIxyv, nearest_index, to4dim, trim
+
+__getattr__ = _lazy_exports(
+    __name__,
+    coord_utils=('coord2xy', 'rel2abs', 'xy2coord'),
+    fits_utils=('FitsData', 'Jy2K', 'data2fits'),
+    fitting_utils=('EmceeCorner', 'gaussfit1d', 'gaussfit2d', 'gaussian2d', 'gaussian_deconvolve'),
+)
 
 
 def _validate_moment_cube(data: np.ndarray, v: np.ndarray,

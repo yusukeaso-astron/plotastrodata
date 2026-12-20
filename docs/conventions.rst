@@ -30,6 +30,11 @@ types without performing validation or coercion. ``FloatInput`` includes
 ordinary NumPy floating scalars, while ``FloatScalar`` describes normalized
 floating outputs. Integer validation still rejects boolean values.
 
+Importing these plain aliases does not load Pydantic. The configuration
+aliases ``ValidatedFloat``, ``ValidatedBeamTriple``, and ``ValidatedBeams`` load
+Pydantic on demand. ``ValidatedFloat`` preserves ``np.longdouble`` values and
+delegates other inputs to Pydantic for validation and coercion.
+
 Integer counts and input validation
 -----------------------------------
 

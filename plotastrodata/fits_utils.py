@@ -6,6 +6,7 @@ from astropy import units
 from astropy.io import fits
 
 from plotastrodata._grid_utils import isdeg, trim
+from plotastrodata._lazy_exports import lazy_exports as _lazy_exports
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -15,6 +16,14 @@ from plotastrodata._type_utils import (
 from plotastrodata._validation_utils import (
     _is_positive_real_scalar,
     _require_positive_real_scalar,
+)
+
+__getattr__ = _lazy_exports(
+    __name__,
+    coord_utils=('coord2xy', 'xy2coord'),
+    matrix_utils=('dot2d',),
+    noise_utils=('estimate_rms',),
+    other_utils=('RGIxy',),
 )
 
 

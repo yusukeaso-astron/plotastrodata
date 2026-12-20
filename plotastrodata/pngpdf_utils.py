@@ -173,9 +173,8 @@ def concat_pngs(file_list: Sequence[PathInput], output_file: PathInput,
             grid. Missing grid entries default to 1.0. Unused final-row
             entries are validated but have no effect. Defaults to None,
             which uses 1.0 for every image.
-        background (tuple[int, int, int, int] | tuple[int, int, int] | str,
-            optional): Canvas color. Use (255, 255, 255, 0) for transparent
-            output. Defaults to 'white'.
+        background (tuple or str, optional): RGB or RGBA tuple or color name.
+            Use (255, 255, 255, 0) for transparent output. Defaults to 'white'.
         resample (Image.Resampling | int, optional): Resizing filter. Defaults
             to Image.Resampling.LANCZOS.
 

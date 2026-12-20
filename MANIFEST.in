@@ -1,3 +1,4 @@
+include example_data/test2D.fits example_data/test3D.fits
 global-exclude .DS_Store
 global-exclude */.DS_Store
 global-exclude __pycache__
