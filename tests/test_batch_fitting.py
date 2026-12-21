@@ -1,10 +1,12 @@
 """Batch API contracts using real emcee and parallel-tempered fits."""
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
+import gc
 import os
 from pathlib import Path
 import sys
 import threading
+import weakref
 
 import numpy as np
 import pytest
@@ -78,6 +80,68 @@ def test_summary_results_preserve_parameters(backend):
     retained_bytes = (storage.nbytes if isinstance(storage, np.ndarray)
                       else memoryview(storage).nbytes)
     assert retained_bytes == result.popt.nbytes
+
+
+def array_owner(array):
+    """Follow NumPy and pickle-buffer views to their retained storage."""
+    while True:
+        if isinstance(array, np.ndarray) and array.base is not None:
+            array = array.base
+        elif isinstance(array, memoryview):
+            array = array.obj
+        else:
+            return array
+
+
+@pytest.mark.parametrize('backend', ['serial', 'thread', 'process'])
+@pytest.mark.parametrize('pt', [False, True])
+@pytest.mark.parametrize('nburnin', [0, 6])
+def test_full_results_retain_only_returned_samples(backend, pt, nburnin):
+    task = make_task(seed=9)
+    options = dict(OPTIONS, pt=pt, ntemps=3 if pt else 1, nburnin=nburnin)
+    with MCMCBatch(backend, max_workers=1) as batch:
+        result = batch.fit([task], **options)[0]
+    check_reference(task, result, options)
+    assert result.samples.shape == (24-nburnin, 8, 2)
+    assert result.lnp.shape == (24-nburnin, 8)
+    for name in ['samples', 'lnp', 'popt']:
+        array = getattr(result, name)
+        assert memoryview(array_owner(array)).nbytes == array.nbytes
+        assert array.flags.writeable
+    assert not np.shares_memory(result.samples, result.popt)
+
+
+@pytest.mark.parametrize('dtype', [np.float32, np.longdouble])
+def test_full_result_detachment_preserves_dtype_and_releases_sampler(monkeypatch, dtype):
+    from plotastrodata import fitting_utils
+
+    owners = []
+
+    class Fitter:
+        def __init__(self, **kwargs):
+            self.bounds = np.array([[0, 1], [0, 1]], dtype=dtype)
+
+        def fit(self, **kwargs):
+            chain = np.arange(3*8*24*2, dtype=dtype).reshape(3, 8, 24, 2).copy()
+            logp = np.arange(3*8*24, dtype=dtype).reshape(3, 8, 24).copy()
+            owners.extend([weakref.ref(chain), weakref.ref(logp)])
+            self.samples = chain[0, :, 6:, :].swapaxes(0, 1)
+            self.lnp = logp[0, :, 6:].T
+            # The best point may be in burn-in: preserve it independently.
+            self.popt = chain[0, 0, 0]
+            self.plow, self.pmid, self.phigh = np.percentile(
+                self.samples.reshape(-1, 2), [16, 50, 84], axis=0)
+
+    monkeypatch.setattr(fitting_utils, 'EmceeCorner', Fitter)
+    result = fitting_utils._run_mcmc_task({}, {'seed': 9}, True)
+    gc.collect()
+    assert all(owner() is None for owner in owners)
+    expected = np.arange(3*8*24*2, dtype=dtype).reshape(3, 8, 24, 2)
+    np.testing.assert_array_equal(result.samples, expected[0, :, 6:].swapaxes(0, 1))
+    np.testing.assert_array_equal(result.lnp, np.arange(3*8*24, dtype=dtype)
+                                  .reshape(3, 8, 24)[0, :, 6:].T)
+    np.testing.assert_array_equal(result.popt, expected[0, 0, 0])
+    assert result.samples.dtype == result.lnp.dtype == result.popt.dtype == dtype
 
 
 def record_identity(parameters, filename):

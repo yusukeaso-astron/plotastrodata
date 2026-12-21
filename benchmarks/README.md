@@ -21,6 +21,11 @@ compilers differ; timings are not an isolated comparison of Python releases.
   batch benchmarks, startup/memory observations and executor recommendations.
 - [batch_fitting/README.md](batch_fitting/README.md): reusable batch MCMC API
   implementation and Python 3.12/free-threaded 3.15 regression validation.
+- [batch_performance/REPORT.md](batch_performance/REPORT.md): public MCMCBatch
+  backend timings, pool reuse and summary-only result retention on Python 3.12
+  and free-threaded 3.15.
+- [batch_memory/README.md](batch_memory/README.md): subsequent compact full-result
+  storage change and Python 3.12/free-threaded 3.15 regression validation.
 - `sampling315.txt`: diagnostic from the unsuccessful macOS sampling-profiler
   attempt, retained to document the limitation rather than a usable profile.
 - `study.py`: shared worker, including the historical interpolation algorithm,

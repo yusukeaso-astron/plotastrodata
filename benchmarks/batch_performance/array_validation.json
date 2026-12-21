@@ -1,0 +1,290 @@
+[
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python312-emcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "4cc02523441759245d7be0e4db88787f2795227b1f9542c92e2d437aec6b6db8",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python312-emcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "1ebf090f16fa52679716a96bd3d52bdab2ec5f61834de6d5360c1fec41adc05d",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python312-ptemcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "60cbc5d2d2c688766846fca4d8eda2e231697ca1891d582ab716ce322837c9b4",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python312-ptemcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "639817f74c9e93b183f12c332d67a2174f2be21701df702e211148b47fdbe884",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t-emcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "4cc02523441759245d7be0e4db88787f2795227b1f9542c92e2d437aec6b6db8",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t-emcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "1ebf090f16fa52679716a96bd3d52bdab2ec5f61834de6d5360c1fec41adc05d",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t-ptemcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "60cbc5d2d2c688766846fca4d8eda2e231697ca1891d582ab716ce322837c9b4",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t-ptemcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "639817f74c9e93b183f12c332d67a2174f2be21701df702e211148b47fdbe884",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t_gil-emcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "4cc02523441759245d7be0e4db88787f2795227b1f9542c92e2d437aec6b6db8",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t_gil-emcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "1ebf090f16fa52679716a96bd3d52bdab2ec5f61834de6d5360c1fec41adc05d",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t_gil-ptemcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "60cbc5d2d2c688766846fca4d8eda2e231697ca1891d582ab716ce322837c9b4",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "matrix",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/matrix/python315t_gil-ptemcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "639817f74c9e93b183f12c332d67a2174f2be21701df702e211148b47fdbe884",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-emcee-process-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "4cc02523441759245d7be0e4db88787f2795227b1f9542c92e2d437aec6b6db8",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-emcee-process-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "1ebf090f16fa52679716a96bd3d52bdab2ec5f61834de6d5360c1fec41adc05d",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-emcee-thread-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "4cc02523441759245d7be0e4db88787f2795227b1f9542c92e2d437aec6b6db8",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-emcee-thread-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "1ebf090f16fa52679716a96bd3d52bdab2ec5f61834de6d5360c1fec41adc05d",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-ptemcee-process-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "60cbc5d2d2c688766846fca4d8eda2e231697ca1891d582ab716ce322837c9b4",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-ptemcee-process-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "639817f74c9e93b183f12c332d67a2174f2be21701df702e211148b47fdbe884",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-ptemcee-thread-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "60cbc5d2d2c688766846fca4d8eda2e231697ca1891d582ab716ce322837c9b4",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python312-ptemcee-thread-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "639817f74c9e93b183f12c332d67a2174f2be21701df702e211148b47fdbe884",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-emcee-process-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "4cc02523441759245d7be0e4db88787f2795227b1f9542c92e2d437aec6b6db8",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-emcee-process-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "1ebf090f16fa52679716a96bd3d52bdab2ec5f61834de6d5360c1fec41adc05d",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-emcee-thread-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "4cc02523441759245d7be0e4db88787f2795227b1f9542c92e2d437aec6b6db8",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-emcee-thread-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "1ebf090f16fa52679716a96bd3d52bdab2ec5f61834de6d5360c1fec41adc05d",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-ptemcee-process-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "60cbc5d2d2c688766846fca4d8eda2e231697ca1891d582ab716ce322837c9b4",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-ptemcee-process-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "639817f74c9e93b183f12c332d67a2174f2be21701df702e211148b47fdbe884",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-ptemcee-thread-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "60cbc5d2d2c688766846fca4d8eda2e231697ca1891d582ab716ce322837c9b4",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "fresh",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/fresh/python315t-ptemcee-thread-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "639817f74c9e93b183f12c332d67a2174f2be21701df702e211148b47fdbe884",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python312-emcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "99435592a01d17433df8d4cf61a3be5df05c04a6fb6076e5985bdc3b86d2e499",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python312-emcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "0888312473f7375c500842e6d417494f63dbba1f28d16deef79203c15c1a4419",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python312-ptemcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "167ddcd08d4b6960aa2ffc86c4c81a16285c284c9e54c2a977526f85851abc82",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python312-ptemcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "9a6d0705197f23e35e6659371725addf9e4f5d907794f362ae547705773af525",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python315t-emcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "emcee",
+    "sha256": "99435592a01d17433df8d4cf61a3be5df05c04a6fb6076e5985bdc3b86d2e499",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python315t-emcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "emcee",
+    "sha256": "0888312473f7375c500842e6d417494f63dbba1f28d16deef79203c15c1a4419",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python315t-ptemcee-serial-full.npz",
+    "mode": "full",
+    "sampler": "ptemcee",
+    "sha256": "167ddcd08d4b6960aa2ffc86c4c81a16285c284c9e54c2a977526f85851abc82",
+    "exactly_matches_full_serial_python312": true
+  },
+  {
+    "phase": "long",
+    "file": "/private/tmp/plotastro-ft-nif41ioq/batch_api_arrays/long/python315t-ptemcee-serial-summary.npz",
+    "mode": "summary",
+    "sampler": "ptemcee",
+    "sha256": "9a6d0705197f23e35e6659371725addf9e4f5d907794f362ae547705773af525",
+    "exactly_matches_full_serial_python312": true
+  }
+]

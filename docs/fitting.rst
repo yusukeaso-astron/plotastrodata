@@ -121,7 +121,9 @@ array dtypes and zero-dimensional arrays are preserved. The underlying fitter
 still determines which input shapes are valid and any numerical promotion.
 
 ``keep_samples=True`` is the default and returns the complete post-burn-in
-chain and log probabilities. ``keep_samples=False`` sets both to ``None``,
+chain and log probabilities at the cold temperature. These arrays have compact
+storage and do not retain discarded burn-in or other temperatures.
+``keep_samples=False`` sets both to ``None``,
 reducing process transfers and allowing chain storage to be released after
 summarizing the fit. Bounds/parameters/percentiles and the effective seed are
 always returned. Task/result fields are frozen, but their arrays and dictionaries

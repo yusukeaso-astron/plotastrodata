@@ -729,8 +729,10 @@ class MCMCResult:
 
     bounds, popt, plow, pmid and phigh are NumPy arrays from the fit, with
     unchanged computed dtypes, including any extended precision. samples and
-    lnp are arrays unless ``keep_samples=False``, when both are None. Frozen
-    fields do not make the contained arrays read-only.
+    lnp are compact post-burn-in arrays at the sampled (cold) temperature,
+    without backing storage for discarded steps or other temperatures, unless
+    ``keep_samples=False``, when both are None. Frozen fields do not make the
+    contained arrays read-only.
     """
 
     bounds: np.ndarray
@@ -753,8 +755,10 @@ def _run_mcmc_task(init: dict[str, Any], options: dict[str, Any],
         # popt can be a view into the entire chain: detach even for summaries.
         popt=fitter.popt.copy(), plow=fitter.plow, pmid=fitter.pmid,
         phigh=fitter.phigh, seed=options['seed'],
-        samples=fitter.samples if keep_samples else None,
-        lnp=fitter.lnp if keep_samples else None)
+        # Sampler views retain burn-in and, for ptemcee, all temperatures.
+        # Detach at the batch boundary without changing standalone fit storage.
+        samples=fitter.samples.copy() if keep_samples else None,
+        lnp=fitter.lnp.copy() if keep_samples else None)
 
 
 class MCMCBatch:
@@ -772,7 +776,8 @@ class MCMCBatch:
             neither changes nor forces the interpreter's GIL setting.
         max_workers (int or np.integer or None): Positive worker limit.
             None chooses up to four available CPUs. Ignored by serial execution.
-        keep_samples (bool): Keep complete chains and log probabilities.
+        keep_samples (bool): Keep compact post-burn-in chains and log
+            probabilities at the cold temperature.
             False transfers only bounds, parameters, percentiles and seed.
 
     Use only one fit/close operation at a time per batch instance. With threads,
