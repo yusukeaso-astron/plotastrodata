@@ -920,14 +920,15 @@ class MCMCBatch:
                 task_seed = _mcmc_seed(task.seed)
                 effective_seed = (int(child.generate_state(1)[0])
                                   if task_seed is None else task_seed)
-                bound = fit_signature.bind(None, **{**common, **task.fit_options,
-                                                   'seed': effective_seed})
+                bound = fit_signature.bind(None, **{**common,
+                                                    **task.fit_options,
+                                                    'seed': effective_seed})
                 bound.apply_defaults()
                 options = dict(bound.arguments)
                 del options['self']
                 _validate_mcmc_run(*(options[name] for name in
-                                    ('nwalkersperdim', 'ntemps', 'nsteps',
-                                     'nburnin', 'ntry', 'ncores')))
+                                     ('nwalkersperdim', 'ntemps', 'nsteps',
+                                      'nburnin', 'ntry', 'ncores')))
                 if options['ncores'] != 1:
                     raise ValueError('Batch tasks require ncores=1; use max_workers for parallelism.')
                 # Normalize only our public seed metadata, not user containers.
