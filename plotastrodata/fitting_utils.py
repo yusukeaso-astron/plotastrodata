@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
+from contextlib import nullcontext
+from dataclasses import dataclass, field
 from functools import partial
 from importlib import import_module
-from types import ModuleType
-from typing import TYPE_CHECKING, Any
+from types import ModuleType, TracebackType
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -44,11 +45,6 @@ def _import_fitting_package(name: str) -> ModuleType:
         raise ImportError(f'This fitting feature requires {name}.') from exc
 
 
-global_bounds = None
-bar = None
-global_progressbar = True
-
-
 def _validate_mcmc_run(nwalkersperdim: IntegerScalar,
                        ntemps: IntegerScalar, nsteps: IntegerScalar,
                        nburnin: IntegerScalar, ntry: IntegerScalar,
@@ -63,6 +59,16 @@ def _validate_mcmc_run(nwalkersperdim: IntegerScalar,
     _require_integer(nwalkersperdim, 'nwalkersperdim', minimum=2)
 
 
+def _mcmc_seed(seed: IntegerScalar | None) -> int | None:
+    """Validate a legacy sampler seed without touching global RNG state."""
+    if seed is None:
+        return None
+    _require_integer(seed, 'seed', minimum=0)
+    if seed >= 2**32:
+        raise ValueError('seed must be between 0 and 2**32 - 1.')
+    return int(seed)
+
+
 def _gaussian_log_likelihood(x: np.ndarray, model: Callable,
                              xdata: np.ndarray | list[np.ndarray]
                              | tuple[np.ndarray, ...],
@@ -75,31 +81,29 @@ def _gaussian_log_likelihood(x: np.ndarray, model: Callable,
 
 
 def _bounded_log_probability(x: np.ndarray, log_likelihood: Callable,
-                             bounds: np.ndarray,
-                             update_progress: bool = False
+                             bounds: np.ndarray
                              ) -> FloatInput:
     """Combine prior and likelihood without converting callback results."""
-    if update_progress:
-        bar.update(1)
     if np.all((bounds[:, 0] < x) & (x < bounds[:, 1])):
         return log_likelihood(x)
     return -np.inf
 
 
-def logp(x: np.ndarray) -> float:
-    """Log prior function made from the boundary (global_bounds) of
-    fitting parameters.
+def logp(x: np.ndarray, bounds: np.ndarray | list[list[float]]) -> float:
+    """Evaluate a bounded uniform log prior using explicit bounds.
 
     Args:
         x (np.ndarray): The fitting parameters.
+        bounds (np.ndarray or list): Lower and upper bounds, shape (dim, 2).
+            Bounds are required for standalone calls. An EmceeCorner
+            instance binds its own bounds in ``fitter.logp(x)``.
 
     Returns:
-        float: The log prior function. 0 if all the parameters are in
-        the boundary else -np.inf.
+        float: 0.0 if all parameters are strictly inside their bounds;
+        negative infinity otherwise, including on a boundary.
     """
-    if global_progressbar:
-        bar.update(1)
-    if np.all((global_bounds[:, 0] < x) & (x < global_bounds[:, 1])):
+    bounds = np.asarray(bounds)
+    if np.all((bounds[:, 0] < x) & (x < bounds[:, 1])):
         return 0.0
     else:
         return -np.inf
@@ -148,10 +152,15 @@ class EmceeCorner():
     ``(steps, walkers, dimensions)``. The samples can be visualized with
     :meth:`plotcorner` and :meth:`plotchain`.
 
+    Separate instances own their bounds, progress settings and MCMC random
+    state and may be fitted concurrently when user callbacks are thread-safe.
+    Do not run methods concurrently on the same instance or mutate callback
+    data during a fit. Keep plotting on the main thread. Use ``fit(seed=...)``
+    for reproducible sampling; ``np.random.seed`` does not control these fits.
+
     Args:
         bounds (np.ndarray or list): Parameter bounds with shape ``(dim, 2)``.
-            logl (Callable, optional): Log-likelihood function. Defaults
-            to None.
+        logl (Callable, optional): Log-likelihood function. Defaults to None.
         model (Callable, optional): Model function used to construct a
             Gaussian log likelihood. Defaults to None.
         xdata (np.ndarray or list or tuple, optional): Independent data passed
@@ -165,8 +174,6 @@ class EmceeCorner():
         percent (list, optional): Lower and upper posterior percentiles.
             Defaults to [16, 84].
     """
-    warnings.simplefilter('ignore', RuntimeWarning)
-
     def __init__(self, bounds: np.ndarray | list[list[float]],
                  logl: Callable | None = None,
                  model: Callable | None = None,
@@ -176,23 +183,19 @@ class EmceeCorner():
                  sigma: FloatInput | np.ndarray = 1,
                  progressbar: bool = False,
                  percent: list = [16, 84]) -> None:
-        global global_bounds, global_progressbar
-        bounds_array = np.asarray(bounds, dtype=float)
+        bounds_array = np.array(bounds, dtype=float, copy=True)
         if bounds_array.ndim != 2 or 2 not in bounds_array.shape:
             raise ValueError('bounds must have shape (dim, 2) or (2, dim).')
         if bounds_array.shape[1] != 2:
-            global_bounds = np.transpose(bounds_array)
+            bounds_array = np.transpose(bounds_array)
             print('bounds has been transposed because its shape is (2, dim).')
-        else:
-            global_bounds = bounds_array
-        if (not np.all(np.isfinite(global_bounds))
-                or np.any(global_bounds[:, 0] >= global_bounds[:, 1])):
+        if (not np.all(np.isfinite(bounds_array))
+                or np.any(bounds_array[:, 0] >= bounds_array[:, 1])):
             raise ValueError('Each parameter bound must be finite'
                              ' with lower < upper.')
         if (len(percent) != 2 or not 0 <= percent[0] < percent[1] <= 100):
             raise ValueError('percent must contain two increasing values'
                              ' between 0 and 100.')
-        global_progressbar = progressbar
         if logl is None and (model is not None
                              and xdata is not None
                              and ydata is not None):
@@ -201,11 +204,14 @@ class EmceeCorner():
         if logl is None:
             raise ValueError('Provide logl, or provide model, xdata,'
                              ' and ydata together.')
-        self.bounds = global_bounds
+        self.bounds = bounds_array
         self.dim = len(self.bounds)
         self.logl = logl
-        self.logp = logp
-        self.percent = percent
+        self.logp = partial(logp, bounds=self.bounds)
+        self.percent = list(percent)
+        self.progressbar = bool(progressbar)
+        # Both sampler APIs use the legacy RandomState protocol.
+        self._random = np.random.RandomState()
         self.ndata = 10000 if xdata is None else len(xdata)
 
     def _get_pos0(self, ntemps: int, nwalkers: int, pt: bool) -> np.ndarray:
@@ -213,14 +219,25 @@ class EmceeCorner():
         lower = self.bounds[:, 0]
         upper = self.bounds[:, 1]
         width = upper - lower
-        pos0 = np.random.rand(ntemps, nwalkers, self.dim) * width + lower
+        pos0 = self._random.rand(ntemps, nwalkers, self.dim) * width + lower
         return pos0 if pt else pos0[0]
 
     def _run_sampler(self, pos0: np.ndarray, pt: bool,
                      ncores: int, ntemps: int,
-                     nsteps: int, nwalkers: int
+                     nsteps: int, nwalkers: int, progress: Any = None
                      ) -> ptemcee.Sampler | emcee.EnsembleSampler:
         """Create and run the sampler, then return it."""
+        if ncores > 1:
+            import pickle
+
+            try:
+                pickle.dumps(self.logl)
+                pickle.dumps(self.logp)
+            except (pickle.PicklingError, AttributeError, TypeError) as exc:
+                raise TypeError('logl and model must be pickleable'
+                                ' when ncores > 1. Define them'
+                                ' at module scope instead of inside'
+                                ' another function.') from exc
         if pt:
             _import_fitting_package("ptemcee")
             from plotastrodata._ptemcee_compat import _PTSampler
@@ -228,35 +245,32 @@ class EmceeCorner():
             sampler_cls = _PTSampler
             sampler_kwargs = {'ntemps': ntemps,
                               'nwalkers': nwalkers, 'dim': self.dim,
-                              'logl': self.logl, 'logp': self.logp}
+                              'logl': self.logl, 'logp': self.logp,
+                              'random': self._random}
         else:
-            if ncores > 1:
-                import pickle
-
-                try:
-                    pickle.dumps(self.logl)
-                except (pickle.PicklingError, AttributeError, TypeError) as exc:
-                    raise TypeError('logl and model must be pickleable'
-                                    ' when ncores > 1. Define them'
-                                    ' at module scope instead of inside'
-                                    ' another function.') from exc
-
             emcee = _import_fitting_package("emcee")
             sampler_cls = emcee.EnsembleSampler
             sampler_kwargs = {'nwalkers': nwalkers, 'ndim': self.dim,
                               'log_prob_fn': _bounded_log_probability,
-                              'args': (self.logl, self.bounds,
-                                       global_progressbar and ncores == 1)}
+                              'args': (self.logl, self.bounds)}
         if ncores > 1:
-            from multiprocessing import Pool
+            from multiprocessing import get_context
 
-            with Pool(ncores) as pool:
-                sampler = sampler_cls(**sampler_kwargs, pool=pool)
-                # This run_mcmc is duplicated so sampling finishes before the pool closes.
-                sampler.run_mcmc(pos0, nsteps)
+            # Spawn avoids forking a parent that may be running other fits.
+            pool_context = get_context('spawn').Pool(ncores)
         else:
-            sampler = sampler_cls(**sampler_kwargs, pool=None)
-            sampler.run_mcmc(pos0, nsteps)
+            pool_context = nullcontext(None)
+        with pool_context as pool:
+            sampler = sampler_cls(**sampler_kwargs, pool=pool)
+            if not pt:
+                sampler.random_state = self._random.get_state()
+            try:
+                for _ in sampler.sample(pos0, iterations=nsteps):
+                    if progress is not None:
+                        progress.update(1)
+            finally:
+                if not pt:
+                    self._random.set_state(sampler.random_state)
         return sampler
 
     def _get_samples(self, sampler: Any, nburnin: int,
@@ -298,7 +312,8 @@ class EmceeCorner():
             nburnin: IntegerScalar = 500, ntry: IntegerScalar = 1,
             pos0: np.ndarray | None = None,
             savechain: str | None = None, ncores: IntegerScalar = 1,
-            grcheck: bool = False, pt: bool = False) -> None:
+            grcheck: bool = False, pt: bool = False, *,
+            seed: IntegerScalar | None = None) -> None:
         """Perform MCMC fitting with emcee, or ptemcee for parallel tempering.
 
         The selected sampler is imported only when used. tqdm is required
@@ -310,6 +325,12 @@ class EmceeCorner():
         rejected. nsteps, ntemps, ntry, and ncores must be positive;
         nwalkersperdim must be at least two. nburnin must satisfy
         0 <= nburnin < nsteps. Invalid counts raise ValueError.
+
+        Each call creates an independent random stream for initial positions
+        and sampler proposals. A fixed seed reproduces a fit independently of
+        other fits or NumPy's global random state. Progress counts sampling
+        iterations and is updated only by this fit's calling thread, including
+        when likelihood evaluation uses worker processes.
 
         Args:
             nwalkersperdim (int or np.integer, optional): Number of walkers per
@@ -323,13 +344,14 @@ class EmceeCorner():
                 Defaults to 500.
             ntry (int or np.integer, optional): Number of trials for the
                 Gelman-Rubin check. Defaults to 1.
-            pos0 (np.nparray, optional): Initial parameter set in the
-                shape of (ntemps, nwalkers, dim). Defaults to None.
+            pos0 (np.ndarray, optional): Initial positions with shape
+                (nwalkers, dim) for emcee, or (ntemps, nwalkers, dim) for
+                ptemcee. Defaults to None.
             savechain (str, optional): File name of the chain in format
                 of .npy. Existing files with the same name are
                 overwritten by ``numpy.save``. Defaults to None.
             ncores (int or np.integer, optional): Number of cores for
-                multiprocessing.Pool. ncores=1 does not use
+                a spawn-based multiprocessing pool. ncores=1 does not use
                 multiprocessing. For ncores > 1, user-supplied logl and
                 model functions must be pickleable, such as functions
                 defined at module scope. Defaults to 1.
@@ -337,20 +359,22 @@ class EmceeCorner():
                 statistics. Defaults to False.
             pt (bool, optional): Whether to use ptemcee; otherwise,
                 emcee is used. Defaults to False.
+            seed (int or np.integer or None, optional): Independent MCMC seed
+                from 0 through 2**32-1. Booleans, floats and arrays are rejected.
+                None uses fresh system entropy. Defaults to None.
         """
-        global bar
         _validate_mcmc_run(nwalkersperdim, ntemps, nsteps, nburnin,
                            ntry, ncores)
+        self._random = np.random.RandomState(_mcmc_seed(seed))
         nwalkers = nwalkersperdim * self.dim  # must be even and >= 2 * dim
         if ntemps > 1:
             pt = True
         active_bar = None
         try:
-            if global_progressbar:
+            if self.progressbar:
                 tqdm = _import_fitting_package("tqdm").tqdm
-                total = ntry * ntemps * nwalkers * (nsteps + 1) // ncores
-                active_bar = bar = tqdm(total=total)
-                active_bar.set_description('Within the ranges')
+                active_bar = tqdm(total=int(ntry * nsteps))
+                active_bar.set_description('Sampling')
             samples = None
             sampler = None
             for i in range(1, ntry + 1):
@@ -358,7 +382,8 @@ class EmceeCorner():
                     pos0 = self._get_pos0(ntemps=ntemps, nwalkers=nwalkers, pt=pt)
                 sampler = self._run_sampler(pos0=pos0, pt=pt, ncores=ncores,
                                             ntemps=ntemps, nsteps=nsteps,
-                                            nwalkers=nwalkers)
+                                            nwalkers=nwalkers,
+                                            progress=active_bar)
                 samples = self._get_samples(sampler=sampler,
                                             nburnin=nburnin, pt=pt)
                 i = _check_GR(samples=samples, nwalkers=nwalkers,
@@ -373,7 +398,6 @@ class EmceeCorner():
         finally:
             if active_bar is not None:
                 active_bar.close()
-                bar = None
 
     def plotcorner(self, labels: list[str] | None = None,
                    cornerrange: list[float | tuple[float, float] | list[float]]
@@ -674,6 +698,305 @@ class EmceeCorner():
         return {'evidence': self.evidence, 'error': _normalize_float(error)}
 
 
+@dataclass(frozen=True, eq=False)
+class MCMCTask:
+    """Describe one independent MCMC fit for :class:`MCMCBatch`.
+
+    The data/model arguments have the same meanings as in EmceeCorner.
+    ``fit_options`` overrides common options supplied to ``batch.fit``.
+    Set the task's ``seed`` explicitly to replay it independently of batch
+    position; otherwise the batch derives one before scheduling.
+
+    Containers and arrays are not recursively converted or frozen. Do not
+    mutate them while a batch is running. Callbacks must be thread-safe for
+    the thread backend and pickleable for the process backend.
+    """
+
+    bounds: np.ndarray | list[list[float]]
+    logl: Callable | None = None
+    model: Callable | None = None
+    xdata: np.ndarray | list[np.ndarray] | tuple[np.ndarray, ...] | None = None
+    ydata: np.ndarray | None = None
+    sigma: FloatInput | np.ndarray = 1
+    percent: RealSequence = (16, 84)
+    seed: IntegerScalar | None = None
+    fit_options: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, eq=False)
+class MCMCResult:
+    """Ordered batch result with the effective, replayable Python integer seed.
+
+    bounds, popt, plow, pmid and phigh are NumPy arrays from the fit, with
+    unchanged computed dtypes, including any extended precision. samples and
+    lnp are arrays unless ``keep_samples=False``, when both are None. Frozen
+    fields do not make the contained arrays read-only.
+    """
+
+    bounds: np.ndarray
+    popt: np.ndarray
+    plow: np.ndarray
+    pmid: np.ndarray
+    phigh: np.ndarray
+    seed: int
+    samples: np.ndarray | None
+    lnp: np.ndarray | None
+
+
+def _run_mcmc_task(init: dict[str, Any], options: dict[str, Any],
+                   keep_samples: bool) -> MCMCResult:
+    """Execute in a thread or spawned worker; never create a nested pool."""
+    fitter = EmceeCorner(**init, progressbar=False)
+    fitter.fit(**options)
+    return MCMCResult(
+        bounds=fitter.bounds,
+        # popt can be a view into the entire chain: detach even for summaries.
+        popt=fitter.popt.copy(), plow=fitter.plow, pmid=fitter.pmid,
+        phigh=fitter.phigh, seed=options['seed'],
+        samples=fitter.samples if keep_samples else None,
+        lnp=fitter.lnp if keep_samples else None)
+
+
+class MCMCBatch:
+    """Run independent MCMC tasks through a reusable executor.
+
+    Use as a context manager, or call close() explicitly. The executor starts
+    lazily on the first nonempty batch and is reused across fit() calls.
+    Results are in input order. Separate tasks own separate fitter instances;
+    every task must use ncores=1 and has per-fit progress disabled.
+
+    Args:
+        backend (str): 'process' (default, spawn), 'thread', or 'serial'.
+            Threads also work on ordinary Python, but Python-heavy callbacks
+            benefit primarily when the actual GIL is disabled. This option
+            neither changes nor forces the interpreter's GIL setting.
+        max_workers (int or np.integer or None): Positive worker limit.
+            None chooses up to four available CPUs. Ignored by serial execution.
+        keep_samples (bool): Keep complete chains and log probabilities.
+            False transfers only bounds, parameters, percentiles and seed.
+
+    Use only one fit/close operation at a time per batch instance. With threads,
+    callbacks must be thread-safe and inputs must not be modified during a fit.
+    Keep plotting in the calling/main thread. Process callbacks must be defined
+    in importable modules; guard script entry points for spawn.
+    """
+
+    def __init__(self, backend: Literal['process', 'thread', 'serial'] = 'process',
+                 max_workers: IntegerScalar | None = None, *,
+                 keep_samples: bool = True) -> None:
+        import os
+        from threading import Lock
+
+        if backend not in ('process', 'thread', 'serial'):
+            raise ValueError("backend must be 'process', 'thread', or 'serial'.")
+        if max_workers is None:
+            available = getattr(os, 'process_cpu_count', os.cpu_count)()
+            max_workers = min(4, available or 1)
+        _require_integer(max_workers, 'max_workers')
+        if not isinstance(keep_samples, bool):
+            raise TypeError('keep_samples must be a Python bool.')
+        self._backend = backend
+        self._max_workers = int(max_workers)
+        self._keep_samples = keep_samples
+        self._executor: Any = None
+        self._closed = False
+        self._lock = Lock()
+
+    @property
+    def backend(self) -> str:
+        """Selected execution backend."""
+        return self._backend
+
+    @property
+    def max_workers(self) -> int:
+        """Configured parallel worker limit as a Python integer."""
+        return self._max_workers
+
+    @property
+    def keep_samples(self) -> bool:
+        """Whether results include chains and log probabilities."""
+        return self._keep_samples
+
+    @property
+    def closed(self) -> bool:
+        """Whether close() has completed; a Python boolean."""
+        return self._closed
+
+    def __enter__(self) -> MCMCBatch:
+        if self._closed:
+            raise RuntimeError('MCMCBatch is closed.')
+        return self
+
+    def __exit__(self, exc_type: type[BaseException] | None,
+                 exc: BaseException | None, traceback: TracebackType | None
+                 ) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Wait for worker shutdown; repeated calls are harmless.
+
+        A simultaneous fit/close operation on this instance raises RuntimeError.
+        Closed instances cannot run another batch.
+        """
+        if not self._lock.acquire(blocking=False):
+            raise RuntimeError('MCMCBatch is already running an operation.')
+        try:
+            if self._closed:
+                return
+            if self._executor is not None:
+                self._executor.shutdown(wait=True, cancel_futures=True)
+                self._executor = None
+            self._closed = True
+        finally:
+            self._lock.release()
+
+    def _get_executor(self) -> Any:
+        if self._executor is None:
+            if self._backend == 'process':
+                from concurrent.futures import ProcessPoolExecutor
+                from multiprocessing import get_context
+
+                self._executor = ProcessPoolExecutor(
+                    max_workers=self._max_workers,
+                    mp_context=get_context('spawn'))
+            else:
+                from concurrent.futures import ThreadPoolExecutor
+
+                self._executor = ThreadPoolExecutor(max_workers=self._max_workers)
+        return self._executor
+
+    def fit(self, tasks: Iterable[MCMCTask], *,
+            seed: IntegerScalar | None = None, **fit_options: Any
+            ) -> list[MCMCResult]:
+        """Fit tasks in input order, reusing this instance's executor.
+
+        Common options are forwarded to EmceeCorner.fit and overridden by
+        task.fit_options. ncores must be 1. Task seeds belong in task.seed,
+        not task.fit_options. A batch seed derives seeds by input position;
+        explicit task seeds override them. Repeating a seed and inputs is
+        independent of scheduling. None uses fresh entropy. Effective seeds
+        in results are Python integers and can replay individual fits.
+
+        Empty batches return [] without starting workers. In process mode,
+        pickleability is checked before dispatch. Callback/fit exceptions are
+        re-raised with a zero-based task-index note; queued jobs are cancelled
+        and running jobs finish before the exception is returned. Ordinary
+        task failures do not close the executor. A crashed worker can break
+        it, requiring a new MCMCBatch. No partial result list is returned.
+
+        savechain is supported with distinct normalized paths within a batch.
+        Files already written are not rolled back if another task fails.
+        Arrays, including zero-dimensional or extended-precision inputs, are
+        passed through without generic scalar/dtype conversion. Sampler result
+        arrays retain their computed dtypes.
+        """
+        if not self._lock.acquire(blocking=False):
+            raise RuntimeError('MCMCBatch is already running an operation.')
+        try:
+            if self._closed:
+                raise RuntimeError('MCMCBatch is closed.')
+            return self._fit(tasks, seed, fit_options)
+        finally:
+            self._lock.release()
+
+    def _fit(self, tasks: Iterable[MCMCTask], seed: IntegerScalar | None,
+             common: dict[str, Any]) -> list[MCMCResult]:
+        from inspect import signature
+        from pathlib import Path
+
+        fit_signature = signature(EmceeCorner.fit)
+        fit_signature.bind(None, **common)
+        root_seed = _mcmc_seed(seed)
+        jobs = list(tasks)
+        children = np.random.SeedSequence(root_seed).spawn(len(jobs))
+        payloads = []
+        saved_paths = set()
+        for index, (task, child) in enumerate(zip(jobs, children)):
+            try:
+                if not isinstance(task, MCMCTask):
+                    raise TypeError('Every task must be an MCMCTask.')
+                if 'seed' in task.fit_options:
+                    raise ValueError('Use MCMCTask.seed instead of fit_options["seed"].')
+                task_seed = _mcmc_seed(task.seed)
+                effective_seed = (int(child.generate_state(1)[0])
+                                  if task_seed is None else task_seed)
+                bound = fit_signature.bind(None, **{**common, **task.fit_options,
+                                                   'seed': effective_seed})
+                bound.apply_defaults()
+                options = dict(bound.arguments)
+                del options['self']
+                _validate_mcmc_run(*(options[name] for name in
+                                    ('nwalkersperdim', 'ntemps', 'nsteps',
+                                     'nburnin', 'ntry', 'ncores')))
+                if options['ncores'] != 1:
+                    raise ValueError('Batch tasks require ncores=1; use max_workers for parallelism.')
+                # Normalize only our public seed metadata, not user containers.
+                options['seed'] = effective_seed
+                filename = options['savechain']
+                if filename is not None:
+                    if not isinstance(filename, str):
+                        raise TypeError('savechain must be a string or None.')
+                    path = Path(filename.removesuffix('.npy') + '.npy').resolve()
+                    if path in saved_paths:
+                        raise ValueError('Batch savechain paths must be distinct.')
+                    saved_paths.add(path)
+                    # Reused process workers may have an older working directory.
+                    options['savechain'] = str(path)
+                init = {name: getattr(task, name) for name in
+                        ('bounds', 'logl', 'model', 'xdata', 'ydata', 'sigma', 'percent')}
+                payload = (init, options, self._keep_samples)
+                if self._backend == 'process':
+                    import pickle
+
+                    try:
+                        pickle.dumps(payload)
+                    except (pickle.PicklingError, AttributeError, TypeError) as exc:
+                        raise TypeError('Process batch tasks must be pickleable;'
+                                        ' define callbacks in importable modules.') from exc
+                payloads.append(payload)
+            except Exception as exc:
+                exc.add_note(f'MCMCBatch task index {index} (zero-based).')
+                raise
+        if self._backend == 'serial':
+            results = []
+            for index, payload in enumerate(payloads):
+                try:
+                    results.append(_run_mcmc_task(*payload))
+                except Exception as exc:
+                    exc.add_note(f'MCMCBatch task index {index} (zero-based).')
+                    raise
+            return results
+        if not payloads:
+            return []
+        from concurrent.futures import as_completed
+
+        executor = self._get_executor()
+        futures = {}
+        try:
+            for index, payload in enumerate(payloads):
+                futures[executor.submit(_run_mcmc_task, *payload)] = index
+            completed = {}
+            for future in as_completed(futures):
+                index = futures[future]
+                try:
+                    completed[index] = future.result()
+                except Exception as exc:
+                    exc.add_note(f'MCMCBatch task index {index} (zero-based).')
+                    raise
+            return [completed[index] for index in range(len(payloads))]
+        except BaseException:
+            for future in futures:
+                future.cancel()
+            # Drain active work without re-raising completed task exceptions.
+            for future in futures:
+                if not future.done():
+                    try:
+                        future.result()
+                    except BaseException:
+                        pass
+            raise
+
+
 def _gaussian_shape(value: RealSequence, name: str) -> np.ndarray:
     """Validate a single FWHM/angle triple without narrowing precision."""
     if not isinstance(value, (list, tuple, np.ndarray)):
@@ -852,6 +1175,8 @@ def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
     must contain at least two values and have nonzero ranges. Two fitting
     passes are always performed: broad initial bounds, then bounds refined
     around the first result. Noise is estimated only when sigma is None.
+    A ``seed`` in kwargs is forwarded to fit for each sampling pass;
+    NumPy's global random seed does not control these fits.
 
     Args:
         xdata (np.ndarray): ydata is compared with Gauss(xdata).
@@ -921,7 +1246,8 @@ def gaussfit2d(xdata: np.ndarray, ydata: np.ndarray, zdata: np.ndarray,
     """Fit a two-dimensional Gaussian to zdata on the xdata/ydata grid.
 
     Nonfinite image pixels are rejected. At least two pixels with
-    different values are required.
+    different values are required. A ``seed`` in kwargs is forwarded to fit
+    for each sampling pass; NumPy's global seed does not control these fits.
 
     Args:
         xdata (np.ndarray): zdata is compared with Gauss(xdata, ydata).

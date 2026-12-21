@@ -1,0 +1,31 @@
+--- a/plotastrodata/fft_utils.py
++++ b/plotastrodata/fft_utils.py
+@@ -10,6 +10,10 @@
+     _normalize_float,
+ )
+ from plotastrodata._validation_utils import _require_integer
++
++__lazy_modules__ = ('plotastrodata.fits_utils', 'plotastrodata.other_utils')
++from plotastrodata.fits_utils import fits2data
++from plotastrodata.other_utils import close_figure
+ 
+ __getattr__ = _lazy_exports(
+     __name__,
+@@ -444,8 +448,6 @@
+         tuple: (F, u, v). F is FFT of f in the unit of Jy. u and v are
+         1D arrays in the unit of lambda or meter if lam it not unity.
+     """
+-    from plotastrodata.fits_utils import fits2data
+-
+     f, (x, y, v), _, _, _ = fits2data(fitsimage, center=center)
+     if xlim is not None and ylim is not None:
+         f, x, y = zeropadding(f, x, y, xlim, ylim)
+@@ -455,8 +457,6 @@
+     u, v = u * lam, v * lam
+     if savefig is not None or show:
+         import matplotlib.pyplot as plt
+-
+-        from plotastrodata.other_utils import close_figure
+ 
+         fig, ax = plt.subplots(2, 2, figsize=(10, 8))
+         m = ax[0, 0].pcolormesh(u, v, np.real(F), cmap='jet')

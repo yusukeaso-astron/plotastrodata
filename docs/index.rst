@@ -37,6 +37,7 @@ Contents
    :maxdepth: 2
 
    conventions
+   fitting
    script_generation
    plotastrodata
    example

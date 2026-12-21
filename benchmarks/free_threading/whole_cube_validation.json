@@ -1,0 +1,9 @@
+{
+  "whole_cube_matches_tiled_exactly": true,
+  "gil_after": false,
+  "shape": [
+    3,
+    256,
+    256
+  ]
+}

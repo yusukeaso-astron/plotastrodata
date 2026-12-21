@@ -1,0 +1,17 @@
+{
+  "returncode": 1,
+  "gil_before": false,
+  "gil_after": false,
+  "selected": [
+    "tests/test_velocity_centering.py",
+    "tests/test_numerical_utils.py",
+    "tests/test_noise_utils.py",
+    "tests/test_other_utils.py",
+    "tests/test_type_utils.py",
+    "tests/test_plot_utils.py",
+    "tests/test_pngpdf_utils.py",
+    "tests/test_fitting_utils.py",
+    "tests/test_analysis_utils.py::test_array_analysis_imports",
+    "tests/test_analysis_utils.py::test_interpolation_and_convolution"
+  ]
+}

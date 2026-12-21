@@ -1,0 +1,28 @@
+{
+  "source_copy": "/private/tmp/plotastro-ft-9nnato4n",
+  "source_sha256": {
+    "plotastrodata/_type_utils.py": "5261e1f445c79ef23542a071f14a8cdc416e76a9365a9e37cd3843d668330d05",
+    "plotastrodata/ext_utils.py": "5bee275e99b9d425d44f0781adc40251ef702159524fc95168a3eb4851c5417a",
+    "plotastrodata/_lazy_exports.py": "17625a12d947884516a55405532f518921eeb867883b28a168f21aa81a0322b4",
+    "plotastrodata/pngpdf_utils.py": "f5798f74f6d370115d7694630175e67c8f8499822dd9ac36d8f5896d6ffa5675",
+    "plotastrodata/_ptemcee_compat.py": "418b0428221db1b1a78815833c6e608b07c8e9b69f8c4d0b81f6ff7a8e28c931",
+    "plotastrodata/fitting_utils.py": "a8ef2f453a11b308f9c979dfa1a38865a1b48482231cf9a01a7941dc6d2a3827",
+    "plotastrodata/_lazy_types.py": "fee3bf6266cd1ca6484d068fad9f456c2e4f720411bd4ab30522be7b5e444fb4",
+    "plotastrodata/fits_utils.py": "5ca10dbb70284b24d0671a34d92f8605995f10d6f0495f054358198f3a50718d",
+    "plotastrodata/const_utils.py": "5f020c9de4d5cac5c2526dd99d1c28f2fae6080d99d27303c3d26dafee7ee5c6",
+    "plotastrodata/matrix_utils.py": "1fa01df529fc8adb22d055360fbd126ff492278c66a6b606b9e618ac8aa8b4e6",
+    "plotastrodata/_validated_types.py": "25052ff3ace1e712e7bdda0afbc4f41c844a4d859afa636627005f7ad095ecfe",
+    "plotastrodata/coord_utils.py": "8e004c7c221d7e80722a3cfaf969aaad1d449b249d37fc26ac5866e798a011b6",
+    "plotastrodata/_input_types.py": "8612e71e89508b949a79edf47634562b4d372b9c59a00ed33924bc29dec9accb",
+    "plotastrodata/__init__.py": "abc061dc55a865dc90b256a66f87c796c23f6e40b21c27e7a776ce15e42c0cba",
+    "plotastrodata/los_utils.py": "b46cfeb52db33de0ae169cc3bad53c22d415f1c1638df83d9b7ce98257c1face",
+    "plotastrodata/script_utils.py": "7dc90eac49852ff8bf998452f3bf5b28c5eee97b0b46478a876fdc97d85d321a",
+    "plotastrodata/plot_utils.py": "c930d80ff692f6602e45956f6d3defec908941c9451a14426c732c532dbeecd2",
+    "plotastrodata/_grid_utils.py": "19c074aa309009a1be82dd5e699183c3bdb4adfd19d596bd11dedc38778be61a",
+    "plotastrodata/noise_utils.py": "2f8d5b85596d2fec1b168aa567f7536f76e1e942a1d3b4bf9918f5363d74f95f",
+    "plotastrodata/analysis_utils.py": "057e818146616a4fa0fc9eb8242a56c74dc52fc2b757ebc8f86435bbc60c6d31",
+    "plotastrodata/_validation_utils.py": "14e20e833acfd6fc2e0df8ea08cbd8729e3231d46341432d65613e0675170600",
+    "plotastrodata/fft_utils.py": "56fb326a692684b661f0ef58e81de62c14b68bc2052398ed18464192a572d3aa",
+    "plotastrodata/other_utils.py": "fbce69089d96443c0614ce5ee9d1a9bafd67f0f96a3cbc932b3279c8ee9d63b5"
+  }
+}

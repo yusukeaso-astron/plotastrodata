@@ -1,0 +1,28 @@
+........F............................................................... [ 56%]
+.......................................................                  [100%]
+=================================== FAILURES ===================================
+______________ test_summary_results_preserve_parameters[process] _______________
+
+backend = 'process'
+
+    @pytest.mark.parametrize('backend', ['serial', 'thread', 'process'])
+    def test_summary_results_preserve_parameters(backend):
+        task = make_task(seed=9)
+        with MCMCBatch(backend, max_workers=1, keep_samples=False) as batch:
+            result = batch.fit([task], **OPTIONS)[0]
+        assert result.samples is None and result.lnp is None
+        fitter = EmceeCorner(task.bounds, logl=task.logl)
+        fitter.fit(seed=9, **OPTIONS)
+        for name in ['popt', 'plow', 'pmid', 'phigh']:
+            np.testing.assert_array_equal(getattr(result, name), getattr(fitter, name))
+            assert getattr(result, name).dtype == getattr(fitter, name).dtype
+        # Summary parameters must not retain the full chain via a best-fit view.
+>       assert result.popt.base is None
+E       assert array([-2.97643478, -0.90717766]) is None
+E        +  where array([-2.97643478, -0.90717766]) = array([-2.97643478, -0.90717766]).base
+E        +    where array([-2.97643478, -0.90717766]) = MCMCResult(bounds=array([[-4., -2.],\n       [-2.,  0.]]), popt=array([-2.97643478, -0.90717766]), plow=array([-3.43349...162]), pmid=array([-3.039695  , -1.24852536]), phigh=array([-2.52235476, -0.68628714]), seed=9, samples=None, lnp=None).popt
+
+tests/test_batch_fitting.py:74: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_batch_fitting.py::test_summary_results_preserve_parameters[process]
+1 failed, 126 passed, 2 deselected in 8.08s

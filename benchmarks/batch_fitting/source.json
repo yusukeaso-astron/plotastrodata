@@ -1,0 +1,7 @@
+{
+  "sha256": {
+    "plotastrodata/fitting_utils.py": "2b25426cd5b473e0b9b1df26e8ac0a6806b500c9c7fb6dfed306ff760380718f",
+    "tests/test_batch_fitting.py": "5d2c77a21c1bebcb62531e38502a070d7fd412685e40978cb54c3fce29d0e748",
+    "docs/fitting.rst": "7ff8588322720a8b6cd8b10c210417faac6136144252b0b935d5261107a7886c"
+  }
+}

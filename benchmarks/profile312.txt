@@ -1,0 +1,40 @@
+Mon Dec 21 10:39:13 2026    /private/tmp/centering312.prof
+
+         4295329 function calls (4270936 primitive calls) in 1.443 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3140 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    873/1    0.007    0.000    1.444    1.444 {built-in method builtins.exec}
+        1    0.002    0.002    1.444    1.444 study.py:1(<module>)
+        5    0.000    0.000    1.343    0.269 study.py:36(work)
+        5    0.046    0.009    1.339    0.268 analysis_utils.py:455(centering)
+       71    0.001    0.000    0.817    0.012 __init__.py:1(<module>)
+    46080    0.071    0.000    0.771    0.000 _rgi.py:375(__call__)
+    729/8    0.001    0.000    0.344    0.043 <frozen importlib._bootstrap>:1349(_find_and_load)
+    717/8    0.001    0.000    0.344    0.043 <frozen importlib._bootstrap>:1304(_find_and_load_unlocked)
+   694/10    0.001    0.000    0.344    0.034 <frozen importlib._bootstrap>:911(_load_unlocked)
+    590/9    0.000    0.000    0.343    0.038 <frozen importlib._bootstrap_external>:993(exec_module)
+  1716/19    0.001    0.000    0.343    0.018 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+    46080    0.034    0.000    0.276    0.000 _rgi.py:288(__init__)
+   575/44    0.000    0.000    0.265    0.006 {built-in method builtins.__import__}
+    46080    0.233    0.000    0.262    0.000 _rgi.py:520(_evaluate_linear)
+   597/91    0.000    0.000    0.259    0.003 <frozen importlib._bootstrap>:1390(_handle_fromlist)
+        1    0.000    0.000    0.220    0.220 _interpolate.py:1(<module>)
+    46080    0.057    0.000    0.198    0.000 _rgi.py:492(_prepare_xi)
+    46080    0.097    0.000    0.146    0.000 _rgi.py:632(_find_indices)
+    97/73    0.000    0.000    0.109    0.001 <frozen importlib._bootstrap_external>:1299(exec_module)
+    97/73    0.007    0.000    0.109    0.001 {built-in method _imp.exec_dynamic}
+        1    0.000    0.000    0.104    0.104 _fitpack_py.py:1(<module>)
+   138240    0.047    0.000    0.104    0.000 fromnumeric.py:86(_wrapreduction_any_all)
+    46080    0.050    0.000    0.102    0.000 _rgi.py:20(_check_points)
+        1    0.000    0.000    0.098    0.098 _bsplines.py:1(<module>)
+    92160    0.020    0.000    0.093    0.000 fromnumeric.py:2474(any)
+      282    0.000    0.000    0.080    0.000 _docscrape.py:579(__init__)
+    46080    0.024    0.000    0.079    0.000 _rgi.py:351(_check_values)
+      694    0.000    0.000    0.078    0.000 <frozen importlib._bootstrap>:806(module_from_spec)
+    46080    0.070    0.000    0.076    0.000 _rgi.py:635(_find_out_of_bounds)
+       97    0.000    0.000    0.074    0.001 <frozen importlib._bootstrap_external>:1291(create_module)
+
+

@@ -20,8 +20,7 @@ unexpected = {'matplotlib.pyplot', 'matplotlib.figure', 'corner', 'emcee',
               'ptemcee', 'dynesty'} & sys.modules.keys()
 assert not unexpected, unexpected
 
-np.random.seed(12345)
-result = gaussfit1d(x, y, sigma=0.1, nsteps=20, nburnin=5)
+result = gaussfit1d(x, y, sigma=0.1, nsteps=20, nburnin=5, seed=12345)
 assert result['popt'].shape == (3,)
 assert result['sigma'] == 0.1
 assert 'matplotlib.pyplot' not in sys.modules
