@@ -462,6 +462,11 @@ class AstroData():
                 directions at each channel. Defaults to True.
             includev (bool, optional): Centering in the v direction at
                 each position. Defaults to False.
+
+        With velocity-only centering, spectra are interpolated independently
+        in spatial chunks to limit temporary memory. Floating and complex
+        data retain their dtype, including extended precision; integer data
+        produce floating-point output. Out-of-range samples are NaN.
         """
         if includexy:
             xnew = self.x - self.x[nearest_index(self.x)]
@@ -485,11 +490,21 @@ class AstroData():
             dtype = (self.data.dtype if self.data.dtype.kind in "fc"
                      else np.dtype(float))
             a = np.empty((ny, nx, nv), dtype=dtype)
-            for i in range(ny):
-                for j in range(nx):
-                    f = RGI((self.v,), self.data[:, i, j], method='linear',
+            # Budget approximately 8 MiB for interpolation temporaries,
+            # allowing eight widened arrays per spatial batch. The input and
+            # output cubes are separate from this budget; at least one full
+            # spectrum is required. Tile both axes, including very wide images,
+            # without flattening (and potentially copying) a strided cube.
+            itemsize = max(self.data.dtype.itemsize, np.dtype(float).itemsize)
+            pixels = max(1, (8 * 1024**2) // (max(1, nv) * itemsize * 8))
+            xstep = min(max(1, nx), pixels)
+            ystep = max(1, pixels // xstep)
+            for i in range(0, ny, ystep):
+                for j in range(0, nx, xstep):
+                    ys, xs = slice(i, i + ystep), slice(j, j + xstep)
+                    f = RGI((self.v,), self.data[:, ys, xs], method='linear',
                             bounds_error=False, fill_value=np.nan)
-                    a[i, j] = f(vnew)
+                    a[ys, xs] = np.moveaxis(f(vnew), 0, -1)
             self.data = np.moveaxis(a, -1, 0)
             self.v = vnew
         else:

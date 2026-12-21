@@ -148,7 +148,9 @@ def polarvel2losvel(v_r: FloatInput | np.ndarray,
     Returns:
         float or np.longdouble or np.ndarray: The line-of-sight velocity.
         Ordinary scalar results are Python floats; extended-precision
-        scalars and computed array dtypes are preserved. Array inputs, including
+        scalars and computed array dtypes are preserved. Scalar np.longdouble
+        inputs retain that result type even on platforms where longdouble has
+        the same precision as float64. Array inputs, including
         zero-dimensional arrays, produce arrays.
     """
     cos_t = np.cos(theta)
@@ -166,4 +168,11 @@ def polarvel2losvel(v_r: FloatInput | np.ndarray,
     v_los = A[2, 0] * v_r + A[2, 1] * v_theta + A[2, 2] * v_phi
     array_output = any(isinstance(a, np.ndarray)
                        for a in (v_r, v_theta, v_phi, theta, phi))
+    # Some platforms give longdouble the same precision as float64, and
+    # NumPy mixed-scalar arithmetic can then discard its scalar type. Restore
+    # that type at the public boundary without changing array promotion.
+    if not array_output and np.ndim(v_los) == 0 and any(
+            isinstance(a, np.longdouble)
+            for a in (v_r, v_theta, v_phi, theta, phi, incl, phi0, theta0)):
+        v_los = np.longdouble(v_los)
     return _normalize_float(v_los, force_float=True, array_output=array_output)

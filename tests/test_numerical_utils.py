@@ -63,3 +63,36 @@ def test_scalar_validation():
         assert validation._is_finite_real_scalar(value) is False
         with pytest.raises(ValueError):
             validation._require_integer(value, 'count')
+
+
+@pytest.mark.parametrize('index', range(8))
+def test_los_longdouble_scalar_inputs(index):
+    args = [2., 3., 4., .5, .75, 20., 15., 80.]
+    expected = los_utils.polarvel2losvel(*args)
+    args[index] = np.longdouble(args[index])
+    result = los_utils.polarvel2losvel(*args)
+    assert isinstance(result, np.longdouble)
+    np.testing.assert_allclose(result, expected, rtol=1e-14)
+
+
+def test_los_longdouble_velocity_precision():
+    value = np.longdouble(1) + np.finfo(np.longdouble).eps
+    result = los_utils.polarvel2losvel(value, 0., 0., 0., 0.)
+    assert isinstance(result, np.longdouble)
+    assert result == -value
+
+
+@pytest.mark.parametrize('shape', [(), (3,)])
+@pytest.mark.parametrize('dtype', [np.float32, np.float64, np.longdouble])
+def test_los_preserves_computed_array_dtype(shape, dtype):
+    values = np.full(shape, 2., dtype=dtype)
+    # At zero angles, the radial coefficient is -1 and the others are zero.
+    # Use NumPy's native promotion, including its platform-specific handling
+    # of longdouble arrays, rather than imposing a new output dtype.
+    expected = (np.float64(-1) * values + np.float64(0) * values
+                + np.float64(0) * values)
+    result = los_utils.polarvel2losvel(values, values, values, 0., 0.)
+    assert isinstance(result, np.ndarray)
+    assert result.shape == shape
+    assert result.dtype == expected.dtype
+    np.testing.assert_array_equal(result, expected)
