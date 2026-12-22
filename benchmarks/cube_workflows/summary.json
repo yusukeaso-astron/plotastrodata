@@ -1,0 +1,366 @@
+[
+  {
+    "config": "python312",
+    "kind": "analysis",
+    "first_s": 0.5382701669987,
+    "warm_s": 0.21167062600216013,
+    "warm_range_s": [
+      0.20533174900265294,
+      0.26148608299627085
+    ],
+    "process_hwm_bytes": 1192017920,
+    "first_workflow_hwm_bytes": 1040875520,
+    "imports_s": 0.06038879100015038,
+    "stages": [
+      {
+        "stage": "read",
+        "median_s": 0.018576417001895607,
+        "sampled_warm_peak_rss_bytes": 996999168
+      },
+      {
+        "stage": "centering",
+        "median_s": 0.04148225000244565,
+        "sampled_warm_peak_rss_bytes": 1041006592
+      },
+      {
+        "stage": "moment",
+        "median_s": 0.1527928340001381,
+        "sampled_warm_peak_rss_bytes": 1041006592
+      }
+    ]
+  },
+  {
+    "config": "python312",
+    "kind": "analysis_tiled",
+    "first_s": 0.4535834590024024,
+    "warm_s": 0.15527362499778974,
+    "warm_range_s": [
+      0.15065070800483227,
+      0.15784341800099355
+    ],
+    "process_hwm_bytes": 631472128,
+    "first_workflow_hwm_bytes": 480346112,
+    "imports_s": 0.06161762500050827,
+    "stages": [
+      {
+        "stage": "read",
+        "median_s": 0.017308334001427284,
+        "sampled_warm_peak_rss_bytes": 480264192
+      },
+      {
+        "stage": "centering",
+        "median_s": 0.03974762500001816,
+        "sampled_warm_peak_rss_bytes": 480460800
+      },
+      {
+        "stage": "moment",
+        "median_s": 0.09839620800266857,
+        "sampled_warm_peak_rss_bytes": 480460800
+      }
+    ]
+  },
+  {
+    "config": "python312",
+    "kind": "plot_fits",
+    "first_s": 1.1764895410015015,
+    "warm_s": 0.8868959990031726,
+    "warm_range_s": [
+      0.8823893750013667,
+      1.0494065409984614
+    ],
+    "process_hwm_bytes": 1331298304,
+    "first_workflow_hwm_bytes": 1090519040,
+    "imports_s": 0.18427387499832548,
+    "stages": [
+      {
+        "stage": "panels",
+        "median_s": 0.03888254200137453,
+        "sampled_warm_peak_rss_bytes": 1099186176
+      },
+      {
+        "stage": "color",
+        "median_s": 0.258415000000241,
+        "sampled_warm_peak_rss_bytes": 1238482944
+      },
+      {
+        "stage": "contour",
+        "median_s": 0.08993137500146986,
+        "sampled_warm_peak_rss_bytes": 1223720960
+      },
+      {
+        "stage": "axes",
+        "median_s": 0.03848474999904283,
+        "sampled_warm_peak_rss_bytes": 1228095488
+      },
+      {
+        "stage": "save_png",
+        "median_s": 0.4641470830028993,
+        "sampled_warm_peak_rss_bytes": 1318600704
+      }
+    ]
+  },
+  {
+    "config": "python312",
+    "kind": "plot_array",
+    "first_s": 0.9869935839960817,
+    "warm_s": 0.8541185010071786,
+    "warm_range_s": [
+      0.8496600830003445,
+      0.8716547929980152
+    ],
+    "process_hwm_bytes": 1474985984,
+    "first_workflow_hwm_bytes": 1240104960,
+    "imports_s": 0.18310837500030175,
+    "stages": [
+      {
+        "stage": "panels",
+        "median_s": 0.01919183400241309,
+        "sampled_warm_peak_rss_bytes": 1250033664
+      },
+      {
+        "stage": "color",
+        "median_s": 0.25008341600187123,
+        "sampled_warm_peak_rss_bytes": 1319665664
+      },
+      {
+        "stage": "contour",
+        "median_s": 0.07863475000340259,
+        "sampled_warm_peak_rss_bytes": 1368358912
+      },
+      {
+        "stage": "axes",
+        "median_s": 0.038068709000071976,
+        "sampled_warm_peak_rss_bytes": 1379237888
+      },
+      {
+        "stage": "save_png",
+        "median_s": 0.4681397919994197,
+        "sampled_warm_peak_rss_bytes": 1469579264
+      }
+    ],
+    "preload_s": 0.1455698330028099
+  },
+  {
+    "config": "python312",
+    "kind": "plot_selected",
+    "first_s": 0.7864693330011505,
+    "warm_s": 0.729560167001182,
+    "warm_range_s": [
+      0.7155346230028954,
+      0.7303037500059872
+    ],
+    "process_hwm_bytes": 830619648,
+    "first_workflow_hwm_bytes": 590249984,
+    "imports_s": 0.17990570800247951,
+    "stages": [
+      {
+        "stage": "panels",
+        "median_s": 0.021105875002831453,
+        "sampled_warm_peak_rss_bytes": 601112576
+      },
+      {
+        "stage": "color",
+        "median_s": 0.11585166599979857,
+        "sampled_warm_peak_rss_bytes": 670253056
+      },
+      {
+        "stage": "contour",
+        "median_s": 0.07335620800222387,
+        "sampled_warm_peak_rss_bytes": 722026496
+      },
+      {
+        "stage": "axes",
+        "median_s": 0.037821417001396185,
+        "sampled_warm_peak_rss_bytes": 735936512
+      },
+      {
+        "stage": "save_png",
+        "median_s": 0.47269779100315645,
+        "sampled_warm_peak_rss_bytes": 825212928
+      }
+    ],
+    "preload_s": 0.14959258299859357
+  },
+  {
+    "config": "python315",
+    "kind": "analysis",
+    "first_s": 0.6473974170039583,
+    "warm_s": 0.3244725010008551,
+    "warm_range_s": [
+      0.3211044169984234,
+      0.3309371259965701
+    ],
+    "process_hwm_bytes": 1064665088,
+    "first_workflow_hwm_bytes": 1062912000,
+    "imports_s": 0.07439979199989466,
+    "stages": [
+      {
+        "stage": "read",
+        "median_s": 0.023976624997885665,
+        "sampled_warm_peak_rss_bytes": 168951808
+      },
+      {
+        "stage": "centering",
+        "median_s": 0.06030470900077489,
+        "sampled_warm_peak_rss_bytes": 450592768
+      },
+      {
+        "stage": "moment",
+        "median_s": 0.24140833400088013,
+        "sampled_warm_peak_rss_bytes": 969359360
+      }
+    ]
+  },
+  {
+    "config": "python315",
+    "kind": "analysis_tiled",
+    "first_s": 0.5537290840038622,
+    "warm_s": 0.23571274899950367,
+    "warm_range_s": [
+      0.2241369159964961,
+      0.24129966600230546
+    ],
+    "process_hwm_bytes": 504578048,
+    "first_workflow_hwm_bytes": 438059008,
+    "imports_s": 0.06830995900236303,
+    "stages": [
+      {
+        "stage": "read",
+        "median_s": 0.02411416600079974,
+        "sampled_warm_peak_rss_bytes": 287883264
+      },
+      {
+        "stage": "centering",
+        "median_s": 0.06056820799858542,
+        "sampled_warm_peak_rss_bytes": 479084544
+      },
+      {
+        "stage": "moment",
+        "median_s": 0.15162545799830696,
+        "sampled_warm_peak_rss_bytes": 356892672
+      }
+    ]
+  },
+  {
+    "config": "python315",
+    "kind": "plot_fits",
+    "first_s": 1.2028615000017453,
+    "warm_s": 0.9542572090067551,
+    "warm_range_s": [
+      0.9326895829944988,
+      0.967916540997976
+    ],
+    "process_hwm_bytes": 1162461184,
+    "first_workflow_hwm_bytes": 868892672,
+    "imports_s": 0.24675300000308198,
+    "stages": [
+      {
+        "stage": "panels",
+        "median_s": 0.045971457999257836,
+        "sampled_warm_peak_rss_bytes": 429948928
+      },
+      {
+        "stage": "color",
+        "median_s": 0.29988950000188197,
+        "sampled_warm_peak_rss_bytes": 1151614976
+      },
+      {
+        "stage": "contour",
+        "median_s": 0.09765879200131167,
+        "sampled_warm_peak_rss_bytes": 631390208
+      },
+      {
+        "stage": "axes",
+        "median_s": 0.036449415998504264,
+        "sampled_warm_peak_rss_bytes": 500219904
+      },
+      {
+        "stage": "save_png",
+        "median_s": 0.4731547090013919,
+        "sampled_warm_peak_rss_bytes": 632963072
+      }
+    ]
+  },
+  {
+    "config": "python315",
+    "kind": "plot_array",
+    "first_s": 1.0238918749928416,
+    "warm_s": 0.9013716670015128,
+    "warm_range_s": [
+      0.8933106670046982,
+      0.9634320400036813
+    ],
+    "process_hwm_bytes": 1314013184,
+    "first_workflow_hwm_bytes": 1020395520,
+    "imports_s": 0.19769070799884503,
+    "stages": [
+      {
+        "stage": "panels",
+        "median_s": 0.020002499997644918,
+        "sampled_warm_peak_rss_bytes": 568672256
+      },
+      {
+        "stage": "color",
+        "median_s": 0.294848166002339,
+        "sampled_warm_peak_rss_bytes": 1301430272
+      },
+      {
+        "stage": "contour",
+        "median_s": 0.0859123339978396,
+        "sampled_warm_peak_rss_bytes": 638959616
+      },
+      {
+        "stage": "axes",
+        "median_s": 0.03567845900033717,
+        "sampled_warm_peak_rss_bytes": 651395072
+      },
+      {
+        "stage": "save_png",
+        "median_s": 0.46493020800335216,
+        "sampled_warm_peak_rss_bytes": 791379968
+      }
+    ],
+    "preload_s": 0.15793579199817032
+  },
+  {
+    "config": "python315",
+    "kind": "plot_selected",
+    "first_s": 0.7959597090011812,
+    "warm_s": 0.7175562080046802,
+    "warm_range_s": [
+      0.7132776259968523,
+      0.7285613329950138
+    ],
+    "process_hwm_bytes": 741556224,
+    "first_workflow_hwm_bytes": 495992832,
+    "imports_s": 0.19579820799845038,
+    "stages": [
+      {
+        "stage": "panels",
+        "median_s": 0.020382499998959247,
+        "sampled_warm_peak_rss_bytes": 500645888
+      },
+      {
+        "stage": "color",
+        "median_s": 0.1175682909997704,
+        "sampled_warm_peak_rss_bytes": 557088768
+      },
+      {
+        "stage": "contour",
+        "median_s": 0.07509750000099302,
+        "sampled_warm_peak_rss_bytes": 583860224
+      },
+      {
+        "stage": "axes",
+        "median_s": 0.036184957996738376,
+        "sampled_warm_peak_rss_bytes": 590741504
+      },
+      {
+        "stage": "save_png",
+        "median_s": 0.46961212499809335,
+        "sampled_warm_peak_rss_bytes": 741556224
+      }
+    ],
+    "preload_s": 0.15524270799869555
+  }
+]

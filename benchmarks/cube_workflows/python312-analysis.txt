@@ -1,0 +1,100 @@
+Mon Dec 21 16:48:37 2026    /Users/yusukeaso/myPrograms/myPythonLibrary/plotastrodata/benchmarks/cube_workflows/python312-analysis.prof
+
+         38427 function calls (37695 primitive calls) in 0.211 seconds
+
+   Ordered by: cumulative time
+   List reduced from 678 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        3    0.000    0.000    0.211    0.070 worker.py:34(stage)
+        1    0.000    0.000    0.147    0.147 worker.py:106(<lambda>)
+        1    0.029    0.029    0.147    0.147 analysis_utils.py:882(moment)
+        2    0.079    0.039    0.102    0.051 analysis_utils.py:942(wmean)
+        1    0.000    0.000    0.042    0.042 worker.py:105(<lambda>)
+        1    0.012    0.012    0.042    0.042 analysis_utils.py:455(centering)
+        3    0.000    0.000    0.032    0.011 _nanfunctions_impl.py:634(nansum)
+      192    0.001    0.000    0.028    0.000 _rgi.py:375(__call__)
+      192    0.025    0.000    0.025    0.000 _rgi.py:520(_evaluate_linear)
+        3    0.015    0.005    0.023    0.008 _nanfunctions_impl.py:70(_replace_nan)
+        1    0.000    0.000    0.022    0.022 worker.py:59(load)
+        1    0.000    0.000    0.022    0.022 analysis_utils.py:1667(read)
+        1    0.012    0.012    0.022    0.022 analysis_utils.py:1637(_read_one)
+      665    0.012    0.000    0.012    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+       20    0.000    0.000    0.011    0.001 fromnumeric.py:66(_wrapreduction)
+        4    0.000    0.000    0.011    0.003 fromnumeric.py:2342(sum)
+        1    0.000    0.000    0.010    0.010 analysis_utils.py:1496(_read_fitsimage)
+      954    0.009    0.000    0.009    0.000 {built-in method numpy.array}
+        1    0.000    0.000    0.004    0.004 fits_utils.py:257(get_data)
+        1    0.000    0.000    0.004    0.004 fits_utils.py:219(gen_data)
+        1    0.000    0.000    0.004    0.004 decorators.py:940(__get__)
+        1    0.000    0.000    0.004    0.004 image.py:228(data)
+        1    0.000    0.000    0.004    0.004 image.py:768(_get_scaled_image_data)
+        1    0.000    0.000    0.004    0.004 base.py:541(_get_raw_data)
+        1    0.004    0.004    0.004    0.004 file.py:326(readarray)
+        1    0.000    0.000    0.003    0.003 fits_utils.py:464(get_grid)
+        1    0.000    0.000    0.003    0.003 fits_utils.py:420(gen_grid)
+        1    0.000    0.000    0.003    0.003 fits_utils.py:338(_get_genx_geny)
+        1    0.000    0.000    0.003    0.003 analysis_utils.py:81(_validate_moment_inputs)
+        1    0.002    0.002    0.003    0.003 analysis_utils.py:47(_validate_moment_cube)
+        2    0.000    0.000    0.002    0.001 fits_utils.py:190(get_center)
+        2    0.000    0.000    0.002    0.001 coord_utils.py:134(xy2coord)
+      193    0.002    0.000    0.002    0.000 numeric.py:97(zeros_like)
+        1    0.000    0.000    0.002    0.002 coord_utils.py:86(coord2xy)
+      192    0.000    0.000    0.001    0.000 _rgi.py:288(__init__)
+        9    0.000    0.000    0.001    0.000 sky_coordinate.py:180(__init__)
+        4    0.000    0.000    0.001    0.000 composite.py:95(__call__)
+        1    0.000    0.000    0.001    0.001 sky_coordinate.py:994(spherical_offsets_to)
+        3    0.000    0.000    0.001    0.000 affine.py:203(__call__)
+        2    0.000    0.000    0.001    0.001 sky_coordinate.py:1049(spherical_offsets_by)
+      192    0.000    0.000    0.001    0.000 _rgi.py:492(_prepare_xi)
+        2    0.000    0.000    0.001    0.000 sky_coordinate.py:466(transform_to)
+       18    0.000    0.000    0.001    0.000 fits_utils.py:132(get_header)
+      203    0.000    0.000    0.001    0.000 numeric.py:1489(moveaxis)
+       20    0.000    0.000    0.001    0.000 base.py:731(__init__)
+
+
+Mon Dec 21 16:48:37 2026    /Users/yusukeaso/myPrograms/myPythonLibrary/plotastrodata/benchmarks/cube_workflows/python312-analysis.prof
+
+         38427 function calls (37695 primitive calls) in 0.211 seconds
+
+   Ordered by: internal time
+   List reduced from 678 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        2    0.079    0.039    0.102    0.051 analysis_utils.py:942(wmean)
+        1    0.029    0.029    0.147    0.147 analysis_utils.py:882(moment)
+      192    0.025    0.000    0.025    0.000 _rgi.py:520(_evaluate_linear)
+        3    0.015    0.005    0.023    0.008 _nanfunctions_impl.py:70(_replace_nan)
+      665    0.012    0.000    0.012    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.012    0.012    0.042    0.042 analysis_utils.py:455(centering)
+        1    0.012    0.012    0.022    0.022 analysis_utils.py:1637(_read_one)
+      954    0.009    0.000    0.009    0.000 {built-in method numpy.array}
+        1    0.004    0.004    0.004    0.004 file.py:326(readarray)
+        1    0.002    0.002    0.003    0.003 analysis_utils.py:47(_validate_moment_cube)
+      193    0.002    0.000    0.002    0.000 numeric.py:97(zeros_like)
+      192    0.001    0.000    0.001    0.000 _rgi.py:632(_find_indices)
+      192    0.001    0.000    0.028    0.000 _rgi.py:375(__call__)
+      192    0.000    0.000    0.000    0.000 _rgi.py:635(_find_out_of_bounds)
+      406    0.000    0.000    0.001    0.000 numeric.py:1427(normalize_axis_tuple)
+      192    0.000    0.000    0.001    0.000 _rgi.py:492(_prepare_xi)
+      192    0.000    0.000    0.001    0.000 _rgi.py:20(_check_points)
+      613    0.000    0.000    0.001    0.000 fromnumeric.py:86(_wrapreduction_any_all)
+      203    0.000    0.000    0.001    0.000 numeric.py:1489(moveaxis)
+      192    0.000    0.000    0.001    0.000 _rgi.py:288(__init__)
+     2530    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+2978/2938    0.000    0.000    0.000    0.000 {built-in method builtins.len}
+  795/660    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+     1359    0.000    0.000    0.000    0.000 {built-in method numpy.asarray}
+      192    0.000    0.000    0.000    0.000 _rgi.py:351(_check_values)
+1384/1353    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+   250/65    0.000    0.000    0.000    0.000 {built-in method _abc._abc_subclasscheck}
+      411    0.000    0.000    0.001    0.000 fromnumeric.py:2474(any)
+      192    0.000    0.000    0.000    0.000 _rgi.py:365(_check_fill_value)
+       20    0.000    0.000    0.001    0.000 base.py:174(__init__)
+  128/126    0.000    0.000    0.000    0.000 quantity.py:453(__new__)
+       88    0.000    0.000    0.000    0.000 core.py:590(_to)
+      166    0.000    0.000    0.000    0.000 {method 'match' of 're.Pattern' objects}
+      192    0.000    0.000    0.000    0.000 numerictypes.py:418(issubdtype)
+        8    0.000    0.000    0.000    0.000 yacc.py:1001(parseopt_notrack)
+
+

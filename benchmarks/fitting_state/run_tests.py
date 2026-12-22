@@ -24,7 +24,7 @@ def main():
     gil = getattr(sys, '_is_gil_enabled', lambda: True)
     before = gil()
     if args.available_only:
-        tests = ['tests/test_batch_fitting.py', 'tests/test_fitting_concurrency.py', 'tests/test_velocity_centering.py',
+        tests = ['tests/test_fitting_concurrency.py', 'tests/test_velocity_centering.py',
                  'tests/test_numerical_utils.py', 'tests/test_noise_utils.py',
                  'tests/test_other_utils.py', 'tests/test_type_utils.py',
                  'tests/test_plot_utils.py', 'tests/test_pngpdf_utils.py',
