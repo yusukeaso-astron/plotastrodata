@@ -25,6 +25,9 @@ from plotastrodata._plot_helpers import (
     _get_vskipfill,
     _plan_panels,
     _create_panels,
+    _validate_figax,
+    _set_figax_plotprofile,
+    _radec_ticks,
 )
 from plotastrodata._type_utils import (
     FloatInput,
@@ -47,14 +50,7 @@ from plotastrodata._validation_utils import (
     _require_positive_real_scalar,
 )
 from plotastrodata.analysis_utils import AstroData, AstroFrame
-from plotastrodata.coord_utils import (
-    _getframe,
-    coord2xy,
-    get_hmdm,
-    get_min,
-    get_sec,
-    xy2coord,
-)
+from plotastrodata.coord_utils import _getframe, coord2xy
 from plotastrodata.fitting_utils import gaussian1d
 from plotastrodata.other_utils import close_figure
 
@@ -211,26 +207,6 @@ def get_figsize(xmin: float, xmax: float, ymin: float, ymax: float,
     else:
         figsize = (ncols * 2 / sqrt_a, max(nrows*2, 3) * sqrt_a)
     return tuple(_normalize_float(a) for a in figsize)
-
-
-def _get_gridwidth(mode: Literal['ra', 'dec'], rmax: float, cos_dec: float
-                   ) -> tuple[FloatInput, int]:
-    if mode not in ('ra', 'dec'):
-        raise ValueError("mode must be 'ra' or 'dec'.")
-    _require_positive_real_scalar(rmax, 'rmax')
-    if mode == 'ra' and not _is_positive_real_scalar(cos_dec):
-        raise ValueError('cos_dec must be finite and positive for R.A.')
-    # Length in the units of s for R.A. and " for Dec., respectively.
-    length = 2 * rmax / (15 * cos_dec if mode == 'ra' else 1)
-    p = np.floor(np.log10(length))
-    b = length / 10**p
-    if b <= 2:
-        base, order = 5, p - 1
-    elif b <= 4:
-        base, order = 1, p
-    else:
-        base, order = 2, p
-    return base * 10**order, int(order)
 
 
 @pydantic_dataclass(config=ConfigDict(arbitrary_types_allowed=True))
@@ -728,88 +704,6 @@ def _normalize_rgb_channel(data: np.ndarray, st: Stretcher,
     return normalized
 
 
-_AxisTicks = tuple[np.ndarray, np.ndarray, list[str]]
-
-
-def _radec_ticks(center: str, frame_name: str, dec_center: RealScalar,
-                 rmax: RealScalar, nticksminor: int
-                 ) -> tuple[_AxisTicks, _AxisTicks]:
-    """Build original-frame R.A./Dec. tick positions and labels.
-
-    Round the tick grids around the unchanged center before any display swap.
-    """
-    def sky_at(xy: list | np.ndarray) -> str | list | np.ndarray:
-        # Keep coordinate parsing helpers free of the frame prefix while
-        # performing offsets in the supplied frame, not implicit ICRS.
-        return _getframe(xy2coord(xy, center, frameorg=frame_name))[0]
-
-    # Round tick locations, never the coordinate reference itself.
-    on_min_scale = rmax >= 60.0
-
-    def get_tickvalues(ticks: np.ndarray, mode: str, no_sec: bool
-                       ) -> np.ndarray:
-        xy = [np.zeros_like(ticks), ticks / 3600.]
-        if mode == 'ra':
-            xy.reverse()
-        tickvalues = sky_at(xy)
-        getter = get_min if no_sec else get_sec
-        tickvalues = [getter(t, mode) for t in tickvalues]  # str
-        tickvalues = np.array(tickvalues, dtype=float)
-        # 8-digit precision for practical use.
-        tickvalues = np.round(tickvalues, 8)
-        return tickvalues
-
-    units = {'ra': {'h': r'$^\mathrm{h}$',
-                    'm': r'$^\mathrm{m}$',
-                    's': r'.$\hspace{-0.4}^\mathrm{s}$'},
-             'dec': {'d': r'$^{\circ}$',
-                     'm': r'$^{\prime}$',
-                     's': r'.$\hspace{-0.4}^{\prime\prime}$'}}
-    # Zero declination needs a nonzero direction for its tick grid.
-    sign_dec = -1 if dec_center < 0 else 1
-    cos_dec = np.cos(np.radians(dec_center))
-    intgrid = np.array([-3, -2, -1, 0, 1, 2, 3])
-
-    def makegrid(mode: str) -> tuple[np.ndarray, np.ndarray, list[str]]:
-        second = float(get_sec(center, mode))
-        no_sec = on_min_scale and (mode == 'dec')
-        # gridwidth is a float like 2 x 10^order (arcsec).
-        gridwidth, order = _get_gridwidth(mode, rmax, cos_dec)
-        if no_sec:
-            # Minute-only labels require whole-minute spacing; a 50-arcsec
-            # step, for example, would truncate distinct ticks to one label.
-            gridwidth = max(60., np.ceil(gridwidth / 60.) * 60.)
-        decimals = str(max(-order, 0))
-        # Offset a rounded grid from the unchanged center's seconds.
-        rounded = round(second / gridwidth) * gridwidth
-        factor = 15 * cos_dec if mode == 'ra' else sign_dec
-        ticks = (intgrid * gridwidth - second + rounded) * factor
-        ticksminor = np.linspace(ticks[0], ticks[-1], 6*nticksminor + 1)
-        tickvalues = get_tickvalues(ticks, mode, no_sec)
-        whole, frac = np.divmod(tickvalues, 1)
-        u = units[mode]['m' if no_sec else 's']
-        ticklabels = [f'{int(i):02d}{u}' + f'{j:.{decimals}f}'[2:]
-                      for i, j in zip(whole % 60, frac)]
-        return ticks, ticksminor, ticklabels
-
-    xticks, xticksminor, xticklabels = makegrid('ra')
-    yticks, yticksminor, yticklabels = makegrid('dec')
-    i_ref = np.where(np.abs(xticks) < rmax)[0][-1]
-    idx_top = -1 if sign_dec > 0 else 0
-    j_ref = np.where(np.abs(yticks) < rmax)[0][idx_top]
-    ra_hm = get_hmdm(sky_at([xticks[i_ref] / 3600., 0]), 'ra')
-    dec_dm = get_hmdm(sky_at([0, yticks[j_ref] / 3600.]), 'dec')
-    if on_min_scale:
-        dec_dm = dec_dm.split('d')[0] + 'd'
-    ra_hm = ra_hm.translate(str.maketrans(units['ra']))
-    dec_dm = dec_dm.translate(str.maketrans(units['dec']))
-    textpad = ' ' * 12  # To shift the tick label to left.
-    xticklabels[i_ref] = ra_hm + xticklabels[i_ref] + textpad
-    yticklabels[j_ref] = dec_dm + '\n' + yticklabels[j_ref]
-    return ((xticks, xticksminor, xticklabels),
-            (yticks, yticksminor, yticklabels))
-
-
 class PlotAstroData(AstroFrame):
     """Make a figure from 2D/3D FITS files or 2D/3D arrays.
 
@@ -908,12 +802,7 @@ class PlotAstroData(AstroFrame):
                 isinstance(channelnumber, (bool, np.bool_))
                 or not isinstance(channelnumber, (int, np.integer))):
             raise ValueError('channelnumber must be an integer or None.')
-        if (fig is None) != (ax is None):
-            raise ValueError('Provide fig and ax together, or omit both.')
-        if fig is not None and (not isinstance(fig, Figure)
-                                or not isinstance(ax, Axes)
-                                or ax.figure is not fig):
-            raise ValueError('fig and ax must be a Figure and its own Axes.')
+        _validate_figax(fig, ax)
         super().__init__(**kwargs)
         self._explicit_vmin = 'vmin' in kwargs
         self._explicit_vmax = 'vmax' in kwargs
@@ -1978,38 +1867,6 @@ def _prep_plotprofile(width: IntegerScalar,
     _kw.setdefault('xlim', [v.min(), v.max()])
     pa2 = kwargs2instance(PlotAxes2D, _kw)
     return v, prof, gfitres, pa2, list(ylabel)
-
-
-def _validate_figax(fig: Figure | None, ax: Axes | None) -> None:
-    if (fig is None) != (ax is None):
-        raise ValueError('Provide fig and ax together, or omit both.')
-    if fig is not None and (not isinstance(fig, Figure)
-                            or not isinstance(ax, Axes)
-                            or ax.figure is not fig):
-        raise ValueError('fig and ax must be a Figure and its own Axes.')
-
-
-def _set_figax_plotprofile(fig: Figure | None, ax: Axes | None,
-                           nrows: IntegerScalar, ncols: IntegerScalar,
-                           nprof: int) -> tuple[Figure, np.ndarray]:
-    _validate_figax(fig, ax)
-    _require_integer(ncols, 'ncols')
-    _require_integer(nrows, 'nrows', minimum=0)
-    nrows = (nprof + int(ncols) - 1) // int(ncols) if nrows == 0 else int(nrows)
-    if nprof < 1 or nrows * ncols < nprof:
-        raise ValueError('The subplot layout must have space'
-                         ' for every profile.')
-    if ax is not None:
-        if nprof != 1:
-            raise ValueError('An external fig/ax pair supports'
-                             ' only one profile.')
-        return fig, np.array([ax], dtype=object)
-    fig = plt.figure(figsize=(6 * ncols, 3 * nrows))
-    axes = np.empty(nprof, dtype=object)
-    for i in range(nprof):
-        axes[i] = fig.add_subplot(nrows, int(ncols), i + 1,
-                                  sharex=None if i == 0 else axes[0])
-    return fig, axes
 
 
 def plotprofile(coords: str | list[str] | tuple[str, ...]

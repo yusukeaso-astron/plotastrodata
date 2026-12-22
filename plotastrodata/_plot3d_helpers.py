@@ -23,6 +23,7 @@ from plotastrodata._validation_utils import (
     _is_uniform_spacing,
     _require_positive_real_scalar,
 )
+from plotastrodata.noise_utils import estimate_rms
 
 
 def _surface_levels(levels: RealSequence) -> np.ndarray:
@@ -125,8 +126,6 @@ def _plot_on_wall(d: _types.AstroData, x: np.ndarray,
     cmap = _kw['cmap']
     alpha = _kw['alpha']
     _surface_opacity(alpha)
-
-    from plotastrodata.noise_utils import estimate_rms
 
     sigma = estimate_rms(data=volume, sigma=_kw['sigma'])
     _require_positive_real_scalar(sigma, 'Wall sigma')

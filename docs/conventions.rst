@@ -317,8 +317,9 @@ Import ``nearest_index``, ``trim``, ``to4dim``, ``filled2d``, ``RGIxy``, and ``R
 Validated configuration aliases are defined in ``_validated_types``,
 separately from plain types.
 
-Private plotting validation and channel-map preparation live in
-``_plot_helpers``, including ``_reform_grid`` and ``_reform_data``.
+``_plot_helpers`` handles figure and axes validation, profile layouts,
+R.A./Dec. ticks, and channel-map preparation with ``_reform_grid`` and
+``_reform_data``.
 Both 2D and 3D plotting validate noise levels with
 ``_validation_utils._require_positive_real_scalar``.
 Public plotting entry points remain in ``plot_utils``. Calling ``plot3d``
