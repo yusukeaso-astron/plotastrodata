@@ -111,40 +111,32 @@ def Jy2K(header: fits.Header | dict[str, Any] | None = None,
 
 
 class FitsData:
-    """For practical treatment of data in a FITS file.
+    """Read FITS metadata, beam parameters and image data on demand.
+
+    Header and center lookups require only the primary header. Beam requests
+    check for a BEAMS table without loading image pixels. Data requests
+    load the primary image without reading a beam table.
 
     Args:
         fitsimage (str or os.PathLike): Input FITS file name.
     """
     def __init__(self, fitsimage: PathInput) -> None:
         self.fitsimage = fitsimage
-
-    @classmethod
-    def _from_header(cls, fitsimage: PathInput) -> 'FitsData':
-        """Read only the primary header, skipping any beam table."""
-        fd = cls(fitsimage)
-        fd.header = fits.getheader(fitsimage, 0)
-        return fd
+        self._beam_checked = False
 
     def gen_hdu(self) -> None:
-        """Generate self.hdu, which is astropy.io.fits.open()[0].
-        """
-        hdu = fits.open(self.fitsimage)
-        self.hdu = hdu[0]
-        if 'BEAMS' in hdu:
-            print('Beam table found in HDU list. Use median beam.')
-            b = hdu['BEAMS'].data
-            area = b['BMAJ'] * b['BMIN']  # arcsec^2?
-            imed = np.nanargmin(np.abs(area - np.nanmedian(area)))
-            self.hdubeam = b['BMAJ'][imed], b['BMIN'][imed], b['BPA'][imed]
+        """Open the primary HDU without reading pixels or beam extensions."""
+        self.hdu = fits.open(self.fitsimage, lazy_load_hdus=True)[0]
+        if hasattr(self, 'header'):
+            # Keep edits made through get_header(), including WCS recentering.
+            self.hdu.header = self.header
 
     def gen_header(self) -> None:
-        """Generate self.header., which is
-        astropy.io.fits.open()[0].header.
-        """
-        if not hasattr(self, 'hdu'):
-            self.gen_hdu()
-        self.header = self.hdu.header
+        """Cache the primary header without reading pixels or beam tables."""
+        if hasattr(self, 'hdu'):
+            self.header = self.hdu.header
+        else:
+            self.header = fits.getheader(self.fitsimage, 0)
 
     def get_header(self, key: str | None = None) -> Any:
         """Output the entire header or a value when a key is given.
@@ -166,14 +158,33 @@ class FitsData:
         print(f'{key} is not in the header.')
         return None
 
+    def _read_beam_table(self) -> None:
+        """Cache the beam nearest the median area, or use the primary header."""
+        with fits.open(self.fitsimage) as hdus:
+            if not hasattr(self, 'header'):
+                self.header = (self.hdu.header if hasattr(self, 'hdu')
+                               else hdus[0].header)
+            if 'BEAMS' in hdus:
+                print('Beam table found in HDU list. Use median beam.')
+                b = hdus['BEAMS'].data
+                area = b['BMAJ'] * b['BMIN']  # arcsec^2?
+                i = np.nanargmin(np.abs(area - np.nanmedian(area)))
+                self.hdubeam = tuple(_normalize_float(b[k][i])
+                                     for k in ('BMAJ', 'BMIN', 'BPA'))
+        self._beam_checked = True
+
     def gen_beam(self, dist: float = 1.) -> None:
-        """Generate self.bmaj, self.bmin, self.bpa from header['BMAJ'],
-        etc.
+        """Generate beam parameters from the BEAMS table or primary header.
+
+        The first beam request checks for a BEAMS extension. If present,
+        use the row whose beam area is closest to the median.
 
         Args:
             dist (float, optional): bmaj and bmin are multiplied by
                 dist. Defaults to 1..
         """
+        if not self._beam_checked:
+            self._read_beam_table()
         if hasattr(self, 'hdubeam'):
             bmaj, bmin, bpa = self.hdubeam
             bmaj = bmaj * dist

@@ -255,6 +255,14 @@ sizes override explicit ``bmaj``/``bmin``; otherwise available pixel-size
 metadata supplies a fallback beam area. This beam precedence is independent
 of the frequency precedence.
 
+``FitsData.get_header()`` and ``get_center()`` read only the primary header.
+``get_data()`` loads the image without accessing the beam table.
+The first ``get_beam()`` call checks for a ``BEAMS`` extension without loading
+the image. If present, the row closest to the median beam area takes
+precedence over the primary header, regardless of getter order. Otherwise,
+the beam comes from the header. To change distance scaling after the first
+beam request, call ``gen_beam(dist=...)``.
+
 ``FitsData.get_data`` returns cached data. Its arguments are used only if data
 have not yet been generated. Call ``gen_data`` to change conversion options::
 

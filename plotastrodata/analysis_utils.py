@@ -1422,7 +1422,7 @@ class AstroFrame():
         if self.fitsimage is not None and self.center is None:
             from plotastrodata.fits_utils import FitsData
 
-            self.center = FitsData._from_header(self.fitsimage).get_center()
+            self.center = FitsData(self.fitsimage).get_center()
 
     def pos2xy(self, poslist: Position | list[Position]
                | tuple[Position, ...]) -> np.ndarray:
@@ -1589,7 +1589,7 @@ class AstroFrame():
         self._set_skips(xskip, yskip)
         from plotastrodata.fits_utils import FitsData
 
-        fd = FitsData._from_header(self.fitsimage)
+        fd = FitsData(self.fitsimage)
         header = fd.get_header()
         shape = tuple(header[f'NAXIS{i}'] for i in range(header['NAXIS'], 0, -1))
         if not shape:

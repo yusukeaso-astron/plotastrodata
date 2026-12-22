@@ -45,8 +45,8 @@ jobs:
           python -c "import sys; print(sys.version); assert '.'.join(map(str, sys.version_info[:2])) == '${{ matrix.python-version }}'"
           conda list
 
-      - name: Test FITS coordinate reads
-        run: python -m pytest -q tests/test_read_grid.py
+      - name: Test FITS grid and lazy reads
+        run: python -m pytest -q tests/test_read_grid.py tests/test_fits_lazy.py
 
       - name: Test full example image comparisons
         run: python -m pytest -q test_plotastrodata.py
