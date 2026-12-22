@@ -5,14 +5,7 @@ from textwrap import indent
 
 import numpy as np
 
-from plotastrodata._lazy_exports import lazy_exports as _lazy_exports
 from plotastrodata._type_utils import PathInput
-
-__getattr__ = _lazy_exports(
-    __name__,
-    analysis_utils=('AstroData', 'AstroFrame'),
-    noise_utils=('NoiseEstimationError',),
-)
 
 
 def _validate_fits_image(fitsimage: PathInput, *, ndim: int = 2) -> None:

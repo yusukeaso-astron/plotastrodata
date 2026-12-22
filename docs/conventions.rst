@@ -31,8 +31,9 @@ ordinary NumPy floating scalars, while ``FloatScalar`` describes normalized
 floating outputs. Integer validation still rejects boolean values.
 
 Importing these plain aliases does not load Pydantic. The configuration
-aliases ``ValidatedFloat``, ``ValidatedBeamTriple``, and ``ValidatedBeams`` load
-Pydantic on demand. ``ValidatedFloat`` preserves ``np.longdouble`` values and
+aliases ``ValidatedFloat``, ``ValidatedBeamTriple``, and ``ValidatedBeams``
+are defined in ``plotastrodata._validated_types``; importing that module loads
+Pydantic. ``ValidatedFloat`` preserves ``np.longdouble`` values and
 delegates other inputs to Pydantic for validation and coercion.
 
 Integer counts and input validation
@@ -303,3 +304,16 @@ No additional swap or display-flip correction is applied. For example::
     fit = d.gaussfit2d()
     if fit['deconvolution_status'] == 'success':
         major, minor, pa = fit['deconvolved']
+
+Import locations
+----------------
+
+Import functions and classes from the modules that define them. For example,
+use ``analysis_utils.AstroData``, ``fits_utils.Jy2K``,
+``coord_utils.coord2xy``, ``fitting_utils.gaussfit1d`` and
+``other_utils.close_figure``. Historical cross-module compatibility re-exports
+are no longer provided. Heavy dependencies are still imported near their use.
+``isdeg`` is defined in ``fits_utils``, where it checks FITS angular-unit strings.
+Grid helpers ``nearest_index`` and ``trim`` are defined in ``grid_utils``;
+``other_utils`` no longer exports them. Validated configuration
+aliases are defined in ``_validated_types``, separately from plain types.

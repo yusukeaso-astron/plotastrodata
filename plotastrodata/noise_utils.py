@@ -6,7 +6,6 @@ from typing import Any
 
 import numpy as np
 
-from plotastrodata._lazy_exports import lazy_exports as _lazy_exports
 from plotastrodata._type_utils import (
     BeamInput,
     FloatInput,
@@ -26,11 +25,6 @@ from plotastrodata.other_utils import (
     _get_valid_radius,
     _validate_range_inputs,
     close_figure,
-)
-
-__getattr__ = _lazy_exports(
-    __name__,
-    fitting_utils=('EmceeCorner',),
 )
 
 

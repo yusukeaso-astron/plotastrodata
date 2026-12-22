@@ -7,7 +7,7 @@ explicitly requests scalar output.
 """
 
 from dataclasses import field
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import Any, Literal, overload
 
 import numpy as np
 
@@ -18,17 +18,11 @@ from plotastrodata._input_types import (
     RealScalar,
 )
 
-if TYPE_CHECKING:
-    from plotastrodata._validated_types import (
-        ValidatedBeams,
-        ValidatedBeamTriple,
-        ValidatedFloat,
-    )
 
 __all__ = [
     'BeamInput', 'FloatInput', 'FloatScalar', 'GaussianShape', 'IntegerScalar',
     'PathInput', 'Position', 'PositionPair', 'Positions', 'RealScalar',
-    'RealSequence', 'ValidatedBeamTriple', 'ValidatedBeams', 'ValidatedFloat',
+    'RealSequence',
 ]
 
 
@@ -115,12 +109,3 @@ def _normalize_float(value: _FloatNormalizationInput, *,
 def _internal_field() -> Any:
     """Create a fresh field for internal state populated after initialization."""
     return field(init=False, default=None, repr=False, compare=False)
-
-
-def __getattr__(name: str) -> Any:
-    """Keep validated aliases available here without loading Pydantic eagerly."""
-    if name in ('ValidatedFloat', 'ValidatedBeamTriple', 'ValidatedBeams'):
-        from plotastrodata import _validated_types
-
-        return getattr(_validated_types, name)
-    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

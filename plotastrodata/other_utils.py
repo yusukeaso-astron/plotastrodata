@@ -5,7 +5,7 @@ from typing import Any
 import numpy as np
 
 from plotastrodata import _lazy_types as _types
-from plotastrodata._grid_utils import isdeg, nearest_index, trim
+from plotastrodata.grid_utils import nearest_index as _nearest_index
 from plotastrodata._type_utils import (
     BeamInput,
     FloatScalar,
@@ -22,12 +22,9 @@ __all__ = [
     'RGIxy',
     'RGIxyv',
     'close_figure',
-    'isdeg',
-    'nearest_index',
     'reform_data',
     'reform_grid',
     'to4dim',
-    'trim',
 ]
 
 
@@ -130,8 +127,8 @@ def reform_data(c: np.ndarray, v_in: np.ndarray | None,
                 '3D reform_data() requires at least two v_in and v_org values.')
         dv_org = v_org[1] - v_org[0]
         dv_in = (v_in[1] - v_in[0]) * vskip
-        k0 = nearest_index(v_org, v_in[0])
-        k1 = nearest_index(v_org, v_in[-1])
+        k0 = _nearest_index(v_org, v_in[0])
+        k1 = _nearest_index(v_org, v_in[-1])
         if np.abs(dv_in - dv_org) / dv_org < 0.01:
             d = c
         else:
@@ -142,7 +139,7 @@ def reform_data(c: np.ndarray, v_in: np.ndarray | None,
             n_valid = k1 - k0
             d = [None] * n_valid
             for k in range(n_valid):
-                k_tmp = nearest_index(v_in, v_org[k])
+                k_tmp = _nearest_index(v_in, v_org[k])
                 diffvel = np.abs(v_in[k_tmp] - v_org[k])
                 nearby = diffvel < dv_org * 0.5
                 d[k] = c[k_tmp] if nearby else c[0] * np.nan

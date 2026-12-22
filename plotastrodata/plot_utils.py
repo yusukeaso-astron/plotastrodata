@@ -16,7 +16,6 @@ from pydantic.dataclasses import dataclass as pydantic_dataclass
 if TYPE_CHECKING:
     from plotly.graph_objs import Layout
 
-from plotastrodata._lazy_exports import lazy_exports as _lazy_exports
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -26,11 +25,10 @@ from plotastrodata._type_utils import (
     Positions,
     RealScalar,
     RealSequence,
-    ValidatedBeams,
-    ValidatedFloat,
     _internal_field,
     _normalize_float,
 )
+from plotastrodata._validated_types import ValidatedBeams, ValidatedFloat
 from plotastrodata._validation_utils import (
     _is_finite_real_scalar,
     _is_positive_real_scalar,
@@ -43,11 +41,6 @@ from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.noise_utils import estimate_rms
 from plotastrodata.other_utils import close_figure, reform_data, reform_grid
 
-__getattr__ = _lazy_exports(
-    __name__,
-    coord_utils=('coord2xy', 'get_hmdm', 'get_min', 'get_sec', 'xy2coord'),
-    fitting_utils=('gaussian1d',),
-)
 
 plt.ioff()  # force to turn off interactive mode
 

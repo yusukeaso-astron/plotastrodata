@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from plotastrodata import _lazy_types as _types
-from plotastrodata._lazy_exports import lazy_exports as _lazy_exports
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -24,10 +23,6 @@ from plotastrodata._type_utils import (
 from plotastrodata._validation_utils import _require_integer
 from plotastrodata.matrix_utils import Mrot, dot2d
 
-__getattr__ = _lazy_exports(
-    __name__,
-    other_utils=('close_figure',),
-)
 
 if TYPE_CHECKING:
     import emcee

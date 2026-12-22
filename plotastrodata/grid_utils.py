@@ -1,22 +1,5 @@
 """Grid helpers shared by FITS I/O and other utilities without plotting imports."""
-from typing import Any
-
 import numpy as np
-
-
-def isdeg(s: Any) -> bool:
-    """Whether the given string means degree.
-
-    Args:
-        s (str): The string to be checked.
-
-    Returns:
-        bool: Whether the given string means degree.
-    """
-    if isinstance(s, str):
-        return s.strip() in ['deg', 'DEG', 'degree', 'DEGREE']
-    else:
-        return False
 
 
 def nearest_index(arr: np.ndarray, x: float = 0) -> int:
