@@ -317,9 +317,13 @@ Import ``nearest_index``, ``trim``, ``to4dim``, ``filled2d``, ``RGIxy``, and ``R
 Validated configuration aliases are defined in ``_validated_types``,
 separately from plain types.
 
-Private plotting validation, channel-map preparation and 3D surface construction are grouped in
-``_plot_helpers``, where channel preparation uses ``_reform_grid`` and
-``_reform_data``. Public plotting entry points are in ``plot_utils``.
+Private plotting validation and channel-map preparation live in
+``_plot_helpers``, including ``_reform_grid`` and ``_reform_data``.
+Both 2D and 3D plotting validate noise levels with
+``_validation_utils._require_positive_real_scalar``.
+Public plotting entry points remain in ``plot_utils``. Calling ``plot3d``
+loads ``_plot3d_helpers`` for surface construction and HTML export.
+Plotly and scikit-image are imported after initial input validation.
 Private sampler callbacks, convergence calculations and Gaussian-shape calculations live in
 ``_fitting_helpers``; ``EmceeCorner`` and ``logp`` are in ``fitting_utils``.
 Private histogram validation, robust noise scaling, primary-beam multiplication

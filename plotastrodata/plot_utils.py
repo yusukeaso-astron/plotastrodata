@@ -20,19 +20,11 @@ from plotastrodata._plot_helpers import (
     _image_edges,
     _log_limits,
     _validate_colorbar,
-    _positive_noise,
     _get_v,
     _get_nij2ch,
     _get_vskipfill,
     _plan_panels,
     _create_panels,
-    _surface_levels,
-    _surface_opacity,
-    _plotly_values,
-    _plot_on_wall,
-    _prepare_surface_cube,
-    _surface_traces,
-    _export_plot3d,
 )
 from plotastrodata._type_utils import (
     FloatInput,
@@ -1485,7 +1477,7 @@ class PlotAstroData(AstroFrame):
             raise ValueError('add_contour() requires at least'
                              ' two x and y pixels.')
 
-        _positive_noise(sigma, 'sigma')
+        _require_positive_real_scalar(sigma, 'sigma')
         c = self.vskipfill(c, v)
         for axnow, cnow in zip(self.ax, c):
             axnow.contour(x, y, cnow, np.sort(levels) * sigma, **_kw)
@@ -1502,8 +1494,8 @@ class PlotAstroData(AstroFrame):
         amp, ang, stU, stQ = data
         sigmaU, sigmaQ = sigma[2:]
         if stU is not None and stQ is not None:
-            _positive_noise(sigmaU, 'Stokes U sigma')
-            _positive_noise(sigmaQ, 'Stokes Q sigma')
+            _require_positive_real_scalar(sigmaU, 'Stokes U sigma')
+            _require_positive_real_scalar(sigmaQ, 'Stokes Q sigma')
             if stU.shape != stQ.shape:
                 raise ValueError('Stokes U and Q must have matching shapes.')
             self.sigma = sigma = _normalize_float((sigmaU + sigmaQ) / 2.)
@@ -2339,6 +2331,16 @@ def plot3d(levels: RealSequence = (3, 6, 12),
         return_data_layout=True (no file is written or opened).
         Otherwise, no return.
     """
+    from plotastrodata._plot3d_helpers import (
+        _surface_levels,
+        _surface_opacity,
+        _plotly_values,
+        _plot_on_wall,
+        _prepare_surface_cube,
+        _surface_traces,
+        _export_plot3d,
+    )
+
     levels = _surface_levels(levels)
     _surface_opacity(alpha)
     f = kwargs2instance(AstroFrame, kwargs)
