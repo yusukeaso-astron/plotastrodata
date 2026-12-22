@@ -149,15 +149,8 @@ def _reform_data(c: np.ndarray, v_in: np.ndarray | None,
 
 
 def _get_v(p: Any, v: RealSequence | None = None,
-           restfreq: float | None = None,
            vskip: int = 1) -> np.ndarray:
     _require_integer(vskip, 'vskip')
-    if p.fitsimage is not None and v is None:
-        from plotastrodata.analysis_utils import AstroData
-
-        p.read(d := AstroData(fitsimage=p.fitsimage,
-                              restfreq=restfreq, sigma=None))
-        v = d.v
     if v is None:
         v = np.array([0])
     v = np.asarray(v)

@@ -807,7 +807,12 @@ class PlotAstroData(AstroFrame):
         self._explicit_vmin = 'vmin' in kwargs
         self._explicit_vmax = 'vmax' in kwargs
         internalfig = fig is None
-        v = _get_v(p=self, v=v, restfreq=restfreq, vskip=vskip)
+        if self.fitsimage is not None and v is None:
+            d = AstroData(fitsimage=self.fitsimage,
+                          restfreq=restfreq, sigma=None)
+            self.read(d)
+            v = d.v
+        v = _get_v(p=self, v=v, vskip=vskip)
         plan = _plan_panels(v, self.pv, channelnumber, nrows, ncols)
         if ax is not None and plan.nchan != 1:
             raise ValueError('External fig and ax support a single panel only;'

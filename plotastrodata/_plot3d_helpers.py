@@ -11,7 +11,6 @@ from typing import Any, Literal
 
 import numpy as np
 
-from plotastrodata import _lazy_types as _types
 from plotastrodata._type_utils import (
     PathInput,
     RealScalar,
@@ -23,6 +22,7 @@ from plotastrodata._validation_utils import (
     _is_uniform_spacing,
     _require_positive_real_scalar,
 )
+from plotastrodata.analysis_utils import AstroData
 from plotastrodata.noise_utils import estimate_rms
 
 
@@ -92,7 +92,7 @@ def _plotly_values(value: Any, *, exporting: bool = False) -> Any:
     return value
 
 
-def _plot_on_wall(d: _types.AstroData, x: np.ndarray,
+def _plot_on_wall(d: AstroData, x: np.ndarray,
                   y: np.ndarray, v: np.ndarray,
                   measure: ModuleType, datalist: list[dict[str, Any]],
                   sign: Literal[-1, 1], axis: Literal[0, 1, 2],
@@ -177,7 +177,7 @@ class _SurfaceCube:
     dv: RealScalar
 
 
-def _prepare_surface_cube(d: _types.AstroData) -> _SurfaceCube:
+def _prepare_surface_cube(d: AstroData) -> _SurfaceCube:
     """Validate and orient a private volume without changing processed data.
     """
     if not isinstance(d.data, np.ndarray) or d.data.ndim != 3 or d.data.dtype.kind not in 'iuf':

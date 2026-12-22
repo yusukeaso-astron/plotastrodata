@@ -2,7 +2,7 @@
 from typing import TYPE_CHECKING
 
 __all__ = ["FK4", "FK5", "RGI", "BaseCoordinateFrame",
-           "Figure", "Axes", "Header", "AstroData"]
+           "Figure", "Axes", "Header"]
 
 if TYPE_CHECKING:
     from astropy.coordinates import FK4, FK5, BaseCoordinateFrame
@@ -11,14 +11,8 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
     from scipy.interpolate import RegularGridInterpolator as RGI
 
-    from plotastrodata.analysis_utils import AstroData
-
 
 def __getattr__(name: str) -> type:
-    if name == 'AstroData':
-        from plotastrodata.analysis_utils import AstroData
-
-        return AstroData
     if name in ('FK4', 'FK5', 'BaseCoordinateFrame'):
         from astropy import coordinates
 
