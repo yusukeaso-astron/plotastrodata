@@ -19,7 +19,6 @@ def _import_fitting_package(name: str) -> ModuleType:
         raise ImportError(f'This fitting feature requires {name}.') from exc
 
 
-
 def _validate_mcmc_run(nwalkersperdim: IntegerScalar,
                        ntemps: IntegerScalar, nsteps: IntegerScalar,
                        nburnin: IntegerScalar, ntry: IntegerScalar,
@@ -34,7 +33,6 @@ def _validate_mcmc_run(nwalkersperdim: IntegerScalar,
     _require_integer(nwalkersperdim, 'nwalkersperdim', minimum=2)
 
 
-
 def _mcmc_seed(seed: IntegerScalar | None) -> int | None:
     """Validate a legacy sampler seed without touching global RNG state."""
     if seed is None:
@@ -43,7 +41,6 @@ def _mcmc_seed(seed: IntegerScalar | None) -> int | None:
     if seed >= 2**32:
         raise ValueError('seed must be between 0 and 2**32 - 1.')
     return int(seed)
-
 
 
 def _gaussian_log_likelihood(x: np.ndarray, model: Callable,
@@ -57,7 +54,6 @@ def _gaussian_log_likelihood(x: np.ndarray, model: Callable,
     return -0.5 * chi2
 
 
-
 def _bounded_log_probability(x: np.ndarray, log_likelihood: Callable,
                              bounds: np.ndarray
                              ) -> FloatInput:
@@ -65,7 +61,6 @@ def _bounded_log_probability(x: np.ndarray, log_likelihood: Callable,
     if np.all((bounds[:, 0] < x) & (x < bounds[:, 1])):
         return log_likelihood(x)
     return -np.inf
-
 
 
 def _get_GR(samples: np.ndarray, nwalkers: int, ndata: int, dim: int
@@ -80,7 +75,6 @@ def _get_GR(samples: np.ndarray, nwalkers: int, ndata: int, dim: int
     return GR
 
 
-
 def _check_GR(samples: np.ndarray, nwalkers: int, ndata: int, dim: int,
               i: int, ntry: int = 1, grcheck: bool = False) -> int:
     if not grcheck:
@@ -93,4 +87,3 @@ def _check_GR(samples: np.ndarray, nwalkers: int, ndata: int, dim: int,
     if i == ntry:
         print(f'!!! Max GR >1.25 during {ntry:d} trials.!!!')
     return i
-

@@ -76,7 +76,6 @@ def _reform_grid(v: np.ndarray | None = None,
     return v
 
 
-
 def _reform_data(c: np.ndarray, v_in: np.ndarray | None,
                  nv: int, v_org: np.ndarray | None = None,
                  vskip: int = 1) -> np.ndarray:
@@ -139,11 +138,9 @@ def _reform_data(c: np.ndarray, v_in: np.ndarray | None,
     return d
 
 
-
 def _positive_noise(value: Any, name: str) -> None:
     if not _is_positive_real_scalar(value):
         raise ValueError(f'{name} must be a finite positive scalar noise level.')
-
 
 
 def _get_v(p: Any, v: RealSequence | None = None,
@@ -170,7 +167,6 @@ def _get_v(p: Any, v: RealSequence | None = None,
     return v
 
 
-
 def _get_nij2ch(nrows: IntegerScalar = 1, ncols: IntegerScalar = 1
                 ) -> Callable[[IndexOrArray, IndexOrArray, IndexOrArray],
                               int | np.ndarray]:
@@ -184,7 +180,6 @@ def _get_nij2ch(nrows: IntegerScalar = 1, ncols: IntegerScalar = 1
             return np.asarray(result)
         return int(result)
     return nij2ch
-
 
 
 def _get_ch2nij(nrows: IntegerScalar = 1, ncols: IntegerScalar = 1
@@ -204,7 +199,6 @@ def _get_ch2nij(nrows: IntegerScalar = 1, ncols: IntegerScalar = 1
             return np.asarray(n), np.asarray(i), np.asarray(j)
         return int(n), int(i), int(j)
     return ch2nij
-
 
 
 def _get_vskipfill(nv: int, v_org: np.ndarray, vskip: int,
@@ -230,7 +224,6 @@ def _get_vskipfill(nv: int, v_org: np.ndarray, vskip: int,
     return vskipfill
 
 
-
 @dataclass(frozen=True)
 class _PanelLayout:
     """Channel selection and panel dimensions, before any figures are created."""
@@ -242,7 +235,6 @@ class _PanelLayout:
     nchan: int
     channelnumber: int | None
     animation: bool
-
 
 
 def _plan_panels(v: np.ndarray, pv: bool, channelnumber: IntegerScalar | None,
@@ -264,7 +256,6 @@ def _plan_panels(v: np.ndarray, pv: bool, channelnumber: IntegerScalar | None,
         v = _reform_grid(v, k1=nchan - nv)
     return _PanelLayout(v, nv, nrows, ncols, npages, nchan,
                         channelnumber, animation)
-
 
 
 def _create_panels(plan: _PanelLayout, fig: _types.Figure | None, ax: _types.Axes | None,
@@ -307,7 +298,6 @@ def _create_panels(plan: _PanelLayout, fig: _types.Figure | None, ax: _types.Axe
     return figs, axes
 
 
-
 # 3D validation, surface construction and export.
 
 
@@ -322,11 +312,9 @@ def _surface_levels(levels: RealSequence) -> np.ndarray:
     return values
 
 
-
 def _surface_opacity(alpha: RealScalar) -> None:
     if not _is_finite_real_scalar(alpha) or not 0 <= alpha <= 1:
         raise ValueError('Isosurface alpha must be finite and between 0 and 1.')
-
 
 
 def _surface_grid(grid: np.ndarray | None, size: int, name: str) -> None:
@@ -339,7 +327,6 @@ def _surface_grid(grid: np.ndarray | None, size: int, name: str) -> None:
             or not _is_uniform_spacing(steps, steps[0])):
         raise ValueError('plot3d requires a finite, uniformly spaced'
                          f' {name} grid.')
-
 
 
 def _surface_mesh(measure: ModuleType, volume: np.ndarray,
@@ -355,7 +342,6 @@ def _surface_mesh(measure: ModuleType, volume: np.ndarray,
             raise
         return None
     return vertices, simplices
-
 
 
 def _plotly_values(value: Any, *, exporting: bool = False) -> Any:
@@ -379,7 +365,6 @@ def _plotly_values(value: Any, *, exporting: bool = False) -> Any:
     if isinstance(value, np.floating):
         return float(value) if exporting else _normalize_float(value)
     return value
-
 
 
 def _plot_on_wall(d: AstroData, x: np.ndarray, y: np.ndarray, v: np.ndarray,
@@ -452,7 +437,6 @@ def _plot_on_wall(d: AstroData, x: np.ndarray, y: np.ndarray, v: np.ndarray,
         datalist.append(mesh2d)
 
 
-
 @dataclass(frozen=True)
 class _SurfaceCube:
     """Private finite plotting volume with ascending coordinates and spacings.
@@ -464,7 +448,6 @@ class _SurfaceCube:
     dx: RealScalar
     dy: RealScalar
     dv: RealScalar
-
 
 
 def _prepare_surface_cube(d: AstroData) -> _SurfaceCube:
@@ -487,7 +470,6 @@ def _prepare_surface_cube(d: AstroData) -> _SurfaceCube:
     if dv < 0:
         v, dv, volume = v[::-1], -dv, volume[::-1, :, :]
     return _SurfaceCube(volume, x, y, v, dx, dy, dv)
-
 
 
 def _surface_traces(measure: ModuleType, cube: _SurfaceCube,
@@ -527,7 +509,6 @@ def _surface_traces(measure: ModuleType, cube: _SurfaceCube,
     return data
 
 
-
 def _export_plot3d(go: ModuleType, data: list[dict[str, Any]],
                    layout: dict[str, Any], outname: PathInput,
                    show: bool) -> None:
@@ -538,4 +519,3 @@ def _export_plot3d(go: ModuleType, data: list[dict[str, Any]],
     if path.suffix.lower() != '.html':
         path = path.with_name(path.name + '.html')
     fig.write_html(file=str(path), auto_open=show, auto_play=False)
-
