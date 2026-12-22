@@ -316,8 +316,10 @@ Grid helpers ``nearest_index`` and ``trim`` are defined in ``grid_utils``.
 Validated configuration aliases are defined in ``_validated_types``,
 separately from plain types.
 
-Private channel-map preparation and 3D surface construction are grouped in
+Private plotting validation, channel-map preparation and 3D surface construction are grouped in
 ``_plot_helpers``, where channel preparation uses ``_reform_grid`` and
 ``_reform_data``. Public plotting entry points are in ``plot_utils``.
-Private sampler callbacks and convergence calculations live in
+Private sampler callbacks, convergence calculations and Gaussian-shape calculations live in
 ``_fitting_helpers``; ``EmceeCorner`` and ``logp`` are in ``fitting_utils``.
+Private histogram validation, robust noise scaling, primary-beam multiplication
+and emission-range preparation are grouped in ``_noise_helpers``.

@@ -1,12 +1,15 @@
-"""Private emission-range helpers used by noise_utils.
+"""Private histogram, noise-scale and emission-range helpers used by noise_utils.
 
 Keep numerical detection independent of noise fitting and plotting. SciPy is
 imported only when connected emission components are evaluated.
 """
+from statistics import NormalDist
+
 import numpy as np
 
 from plotastrodata._type_utils import (
     BeamInput,
+    FloatInput,
     FloatScalar,
     RealScalar,
     _normalize_float)
@@ -211,3 +214,95 @@ def _get_valid_radius(data: np.ndarray, x: np.ndarray, y: np.ndarray,
         if not np.isfinite(rmax) or rmax <= margin:
             raise ValueError('No centered finite spatial region large enough.')
     return _normalize_float(rmax, force_float=True)
+
+
+def _uniform_bin_width(edges: np.ndarray) -> FloatScalar:
+    """Validate increasing edges using their mean width (rtol=1e-5, atol=0).
+
+    Report malformed edges, invalid intervals, and unequal widths separately.
+    Finite edges alone do not guarantee finite subtraction results.
+    """
+    if (edges.ndim != 1 or len(edges) < 2
+            or not np.all(np.isfinite(edges))):
+        raise ValueError('Histogram edges must be a 1D array'
+                         ' with at least two finite values.')
+    widths = np.diff(edges)
+    if not np.all(np.isfinite(widths)) or np.any(widths <= 0):
+        raise ValueError('Histogram bin widths must be finite and positive;'
+                         ' edges must be strictly increasing.')
+    width = np.mean(widths)
+    if not _is_uniform_spacing(widths, width):
+        raise ValueError('Only equal-width bins are supported;'
+                         ' use an integer bin count, bins="auto",'
+                         ' or equally spaced edges'
+                         ' (for example np.linspace).')
+    return _normalize_float(width)
+
+
+# The central 50% of a Gaussian leaves 25% in each tail, so its upper
+# boundary is at the 75th percentile.
+_GAUSSIAN_MEDIAN_SQUARE = NormalDist().inv_cdf(0.75)**2
+
+
+def _median_scale(data: np.ndarray, center: FloatScalar = 0.0) -> FloatInput:
+    """Evaluate sqrt(median((data - center)**2) / C) without squaring."""
+    deviations = np.abs(np.subtract(data, center,
+                                    dtype=np.result_type(data, np.float64)))
+    lo, hi = (data.size - 1) // 2, data.size // 2
+    deviations.partition((lo, hi))
+    if lo == hi:
+        return deviations[hi] / np.sqrt(_GAUSSIAN_MEDIAN_SQUARE)
+    # Average the middle squares, avoiding overflow and underflow.
+    return (np.hypot(deviations[lo], deviations[hi])
+            / np.sqrt(2 * _GAUSSIAN_MEDIAN_SQUARE))
+
+
+def _multiply_pb(data: np.ndarray, x: np.ndarray, y: np.ndarray,
+                 R: RealScalar, r_out: RealScalar) -> np.ndarray:
+    """Multiply an image or cube by an approximate Gaussian primary beam.
+
+    Args:
+        data: Numeric array with shape (ny, nx) or (nchan, ny, nx).
+        x: Finite real 1D x offsets from the assumed PB center, length nx.
+        y: Finite real 1D y offsets from the assumed PB center, length ny.
+        R: Positive dimensionless outer radius r_out / r_p from gauss_pbcor
+            (Noise.popt[2]), where r_p is the primary-beam HWHM.
+        r_out: Positive outer radius of the footprint used for the noise fit,
+            in the same spatial units as x and y. It is supplied explicitly,
+            not inferred from the array shape or the plotting crop.
+
+    Returns:
+        np.ndarray: New array of the same shape, multiplied by
+        B(x, y) = 2**(-R**2 * ((x/r_out)**2 + (y/r_out)**2)).
+        One spatial pattern is broadcast across all channels. Inputs are
+        not modified and nonfinite data pixels are not filled or removed.
+        NumPy determines the arithmetic dtype; integer data can become
+        floating point, and extended precision is retained without casting.
+
+    Raises:
+        TypeError: data is not a NumPy array.
+        ValueError: Shapes, coordinate values, or PB parameters are unsuitable.
+
+    Notes:
+        Applying this to PB-corrected data approximately restores the
+        pre-correction intensities. The assumed circular beam and center
+        are intended for range estimation, not calibrated PB reconstruction.
+    """
+    if not isinstance(data, np.ndarray):
+        raise TypeError('data must be a NumPy array.')
+    if (data.ndim not in (2, 3) or 0 in data.shape
+            or not np.issubdtype(data.dtype, np.number)):
+        raise ValueError('data must be a nonempty numeric 2D or 3D array.')
+    x, y = np.asarray(x), np.asarray(y)
+    for coordinate, length, name in ((x, data.shape[-1], 'x'),
+                                     (y, data.shape[-2], 'y')):
+        if (coordinate.ndim != 1 or len(coordinate) != length
+                or coordinate.dtype.kind not in 'iuf'
+                or not np.all(np.isfinite(coordinate))):
+            raise ValueError(f'{name} must be a finite real 1D coordinate array'
+                             ' matching the spatial data axis.')
+    _require_positive_real_scalar(R, 'R')
+    _require_positive_real_scalar(r_out, 'r_out')
+    radius_squared = (x[None, :] / r_out)**2 + (y[:, None] / r_out)**2
+    pattern = np.exp2(-R**2 * radius_squared)
+    return data * pattern

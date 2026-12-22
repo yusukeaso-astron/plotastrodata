@@ -1,4 +1,4 @@
-"""Private channel-map preparation and 3D surface construction/export.
+"""Private plotting validation, channel preparation and 3D surface helpers.
 
 Dependencies flow from plot_utils into this module, never back into plot_utils.
 Matplotlib, Plotly and scikit-image remain deferred until their use.
@@ -14,10 +14,18 @@ from typing import Any, Callable, Literal
 import numpy as np
 
 from plotastrodata._type_utils import (
-    IntegerScalar, PathInput, RealScalar, RealSequence, _normalize_float,
+    FloatInput,
+    IntegerScalar,
+    PathInput,
+    RealScalar,
+    RealSequence,
+    _normalize_float,
 )
 from plotastrodata._validation_utils import (
-    _is_finite_real_scalar, _is_positive_real_scalar, _is_uniform_spacing,
+    _is_finite_real_scalar,
+    _is_positive_real_scalar,
+    _is_uniform_spacing,
+    _is_zero_dimensional_array,
     _require_integer,
 )
 from plotastrodata.analysis_utils import AstroData
@@ -519,3 +527,77 @@ def _export_plot3d(go: ModuleType, data: list[dict[str, Any]],
     if path.suffix.lower() != '.html':
         path = path.with_name(path.name + '.html')
     fig.write_html(file=str(path), auto_open=show, auto_play=False)
+
+
+def _overlay_values(value: Any, count: int, name: str
+                    ) -> list | tuple | np.ndarray:
+    """Broadcast scalars; require one sequence entry per position.
+
+    Values are passed through without scalar normalization or dtype changes.
+    A 0D array broadcasts its contained value, preserving the scalar dtype;
+    sequence entries are not recursively unwrapped or converted.
+    Empty positions produce no overlays, including when parameters are omitted.
+    """
+    if count == 0:
+        return []
+    if value is None:
+        raise ValueError(f'{name} is required when positions are supplied.')
+    if np.isscalar(value):
+        return [value] * count
+    if _is_zero_dimensional_array(value):
+        return [value[()]] * count
+    if np.ndim(value) != 1 or len(value) != count:
+        raise ValueError(f'{name} must be a scalar or contain {count} values.')
+    return value
+
+
+def _image_edges(grid: np.ndarray, name: str
+                 ) -> tuple[FloatInput, FloatInput]:
+    """Get pixel edges using the first interval as the spacing reference.
+
+    Intermediate scalars and input arrays retain their precision.
+    """
+    steps = np.diff(grid)
+    if (not np.all(np.isfinite(grid)) or steps[0] == 0
+            or not _is_uniform_spacing(steps, steps[0])):
+        raise ValueError(f'RGB {name} coordinates must be finite'
+                         ' and uniformly spaced.')
+    return grid[0] - steps[0] / 2, grid[-1] + steps[0] / 2
+
+
+def _log_limits(vmin: float, vmax: float) -> None:
+    """Validate a finite, positive, increasing logarithmic range."""
+    if not (_is_finite_real_scalar(vmin) and _is_finite_real_scalar(vmax)
+            and 0 < vmin < vmax):
+        raise ValueError('Logarithmic limits must be finite and satisfy'
+                         ' 0 < vmin < vmax.')
+
+
+def _validate_colorbar(cbformat: str, cbticks: RealSequence | None,
+                       cbticklabels: list[str] | tuple[str, ...]
+                       | np.ndarray | None, cblocation: str
+                       ) -> np.ndarray | None:
+    """Validate enabled colorbar options and prepare explicit tick positions."""
+    import matplotlib as mpl
+
+    if cblocation not in ('left', 'right', 'top', 'bottom'):
+        raise ValueError('cblocation must be left, right,'
+                         ' top, or bottom.')
+    try:
+        formatter = (mpl.ticker.StrMethodFormatter(cbformat)
+                     if '{' in cbformat
+                     else mpl.ticker.FormatStrFormatter(cbformat))
+        formatter(1.)
+    except (ValueError, TypeError, KeyError, IndexError) as exc:
+        raise ValueError('cbformat must be a numeric printf-style'
+                         ' or {x:...} format.') from exc
+    if cbticks is not None:
+        cbticks = np.asarray(cbticks)
+        if cbticks.ndim != 1 or not np.all(np.isfinite(cbticks)):
+            raise ValueError('cbticks must be a finite 1D sequence.')
+    if (cbticklabels is not None
+        and (cbticks is None or np.ndim(cbticklabels) != 1
+             or len(cbticklabels) != len(cbticks))):
+        raise ValueError('cbticklabels requires one label'
+                         ' per explicit cbtick.')
+    return cbticks
