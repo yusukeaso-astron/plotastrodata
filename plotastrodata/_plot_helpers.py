@@ -28,8 +28,6 @@ from plotastrodata._validation_utils import (
     _is_zero_dimensional_array,
     _require_integer,
 )
-from plotastrodata.analysis_utils import AstroData
-from plotastrodata.noise_utils import estimate_rms
 from plotastrodata.grid_utils import nearest_index
 from plotastrodata import _lazy_types as _types
 
@@ -156,6 +154,8 @@ def _get_v(p: Any, v: RealSequence | None = None,
            vskip: int = 1) -> np.ndarray:
     _require_integer(vskip, 'vskip')
     if p.fitsimage is not None and v is None:
+        from plotastrodata.analysis_utils import AstroData
+
         p.read(d := AstroData(fitsimage=p.fitsimage,
                               restfreq=restfreq, sigma=None))
         v = d.v
@@ -375,7 +375,8 @@ def _plotly_values(value: Any, *, exporting: bool = False) -> Any:
     return value
 
 
-def _plot_on_wall(d: AstroData, x: np.ndarray, y: np.ndarray, v: np.ndarray,
+def _plot_on_wall(d: _types.AstroData, x: np.ndarray,
+                  y: np.ndarray, v: np.ndarray,
                   measure: ModuleType, datalist: list[dict[str, Any]],
                   sign: Literal[-1, 1], axis: Literal[0, 1, 2],
                   **kwargs: Any) -> None:
@@ -408,6 +409,9 @@ def _plot_on_wall(d: AstroData, x: np.ndarray, y: np.ndarray, v: np.ndarray,
     cmap = _kw['cmap']
     alpha = _kw['alpha']
     _surface_opacity(alpha)
+
+    from plotastrodata.noise_utils import estimate_rms
+
     sigma = estimate_rms(data=volume, sigma=_kw['sigma'])
     _positive_noise(sigma, 'Wall sigma')
     volume[~np.isfinite(volume)] = 0
@@ -458,7 +462,7 @@ class _SurfaceCube:
     dv: RealScalar
 
 
-def _prepare_surface_cube(d: AstroData) -> _SurfaceCube:
+def _prepare_surface_cube(d: _types.AstroData) -> _SurfaceCube:
     """Validate and orient a private volume without changing processed data.
     """
     if not isinstance(d.data, np.ndarray) or d.data.ndim != 3 or d.data.dtype.kind not in 'iuf':
