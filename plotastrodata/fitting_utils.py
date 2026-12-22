@@ -795,12 +795,13 @@ def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
             conventions, including support for reversed widths and zeros.
 
     Returns:
-        GaussianShape: Intrinsic (major FWHM, minor FWHM, PA), ordered and normalized
-        as in gaussian_convolve. Ordinary scalars are Python floats;
-        extended-precision NumPy floating scalars are preserved. Zero widths
-        are allowed. Circular and all-zero results use PA=0. Small negative
-        squared widths within 32 machine epsilons of the summed input
-        squared-width scale are clipped to zero. Inputs are never modified.
+        GaussianShape: Intrinsic (major FWHM, minor FWHM, PA), ordered
+        and normalized as in gaussian_convolve. Ordinary scalars are Python
+        floats; extended-precision NumPy floating scalars are preserved.
+        Zero widths are allowed. Circular and all-zero results use PA=0.
+        Small negative squared widths within 32 machine epsilons of
+        the summed input squared-width scale are clipped to zero.
+        Inputs are never modified.
 
     Raises:
         TypeError: Inputs or entries have unsupported types.
@@ -827,8 +828,9 @@ def gaussian1d(x: np.ndarray | FloatInput,
     Returns:
         float or np.longdouble or np.ndarray: Gaussian values with the
         shape of x. Ordinary scalars are Python floats; extended-precision
-        scalars retain their types. Array coordinates, including zero-dimensional
-        arrays, produce arrays with the computed dtype.
+        scalars retain their types. Array coordinates,
+        including zero-dimensional arrays, produce arrays
+        with the computed dtype.
     """
     g = amplitude * np.exp2(-4 * (((x - xo) / fwhm)**2))
     array_output = isinstance(x, np.ndarray)
@@ -892,8 +894,8 @@ def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
 
     Returns:
         dict: popt and perr are arrays. Scalar sigma, including a supplied
-        integer, is a Python float, except that extended precision is preserved.
-        Array-valued sigma retains its dtype.
+        integer, is a Python float, except that extended precision is
+        preserved. Array-valued sigma retains its dtype.
     """
     if not np.all(np.isfinite(xdata)) or not np.all(np.isfinite(ydata)):
         raise ValueError('gaussfit1d requires finite samples; crop or remove'

@@ -252,12 +252,12 @@ def get_figsize(xmin: float, xmax: float, ymin: float, ymax: float,
             - ymin) / (xmax - xmin).
         figsize (tuple | None, optional): If this is not None, this will
             be the output as is. Defaults to None.
-        ncols (int or np.integer, optional): The number of columns for the channel
-            map. Defaults to 1.
-        nrows (int or np.integer, optional): The number of rows for the channel map.
-            Defaults to 1.
-        nchan (int or np.integer, optional): The number of total channels for the
-            channel map. Defaults to 1.
+        ncols (int or np.integer, optional): The number of columns
+            for the channel map. Defaults to 1.
+        nrows (int or np.integer, optional): The number of rows
+            for the channel map. Defaults to 1.
+        nchan (int or np.integer, optional): The number of total channels
+            for the channel map. Defaults to 1.
 
     Returns:
         tuple or list or ndarray: Supplied figsize is returned unchanged.
@@ -326,11 +326,13 @@ def _get_v(p: Any, v: RealSequence | None = None,
 
 
 def _get_nij2ch(nrows: IntegerScalar = 1, ncols: IntegerScalar = 1
-                ) -> Callable[[IndexOrArray, IndexOrArray, IndexOrArray], int | np.ndarray]:
+                ) -> Callable[[IndexOrArray, IndexOrArray, IndexOrArray],
+                              int | np.ndarray]:
     _require_integer(nrows, 'nrows')
     _require_integer(ncols, 'ncols')
 
-    def nij2ch(n: IndexOrArray, i: IndexOrArray, j: IndexOrArray) -> int | np.ndarray:
+    def nij2ch(n: IndexOrArray, i: IndexOrArray, j: IndexOrArray
+               ) -> int | np.ndarray:
         result = n*nrows*ncols + i*ncols + j
         if any(isinstance(a, np.ndarray) for a in (n, i, j)):
             return np.asarray(result)
@@ -1002,7 +1004,8 @@ def _plan_panels(v: np.ndarray, pv: bool, channelnumber: IntegerScalar | None,
 def _create_panels(plan: _PanelLayout, fig: Figure | None, ax: Axes | None,
                    figsize: RealSequence, rmax: RealScalar, veldigit: int
                    ) -> tuple[list[Figure], np.ndarray]:
-    """Create shared axes and velocity labels, or reuse a supplied single panel."""
+    """Create shared axes and velocity labels, or reuse a supplied single panel.
+    """
     internalfig = fig is None
     internalax = ax is None
     nrows, ncols = plan.nrows, plan.ncols
@@ -1426,9 +1429,9 @@ class PlotAstroData(AstroFrame):
                 axis flips reflect the direction with the data.
                 Scalars broadcast; sequences must match the position count.
                 Required when positions are supplied.
-            rlist (scalar or sequence, optional): Length in data-coordinate units.
-                Scalars broadcast; sequences must match the position count.
-                Required when positions are supplied.
+            rlist (scalar or sequence, optional): Length in data-coordinate
+                units. Scalars broadcast; sequences must match the position
+                count. Required when positions are supplied.
             include_chan (list, tuple, or ndarray, optional): Integer channel
                 indices. None means all.
         """
@@ -1471,9 +1474,9 @@ class PlotAstroData(AstroFrame):
                 axis flips reflect the direction with the data.
                 Scalars broadcast; sequences must match the position count.
                 Required when positions are supplied.
-            rlist (scalar or sequence, optional): Length in data-coordinate units.
-                Scalars broadcast; sequences must match the position count.
-                Required when positions are supplied.
+            rlist (scalar or sequence, optional): Length in data-coordinate
+                units. Scalars broadcast; sequences must match the position
+                count. Required when positions are supplied.
             include_chan (list, tuple, or ndarray, optional): Integer channel
                 indices. None means all.
         """
@@ -1771,7 +1774,8 @@ class PlotAstroData(AstroFrame):
         Supply angles or a complete Stokes U/Q pair; Stokes inputs require
         finite positive noise levels. Amplitudes must match angles in shape
         and be nonnegative. Zero or entirely invalid amplitudes draw nothing.
-        scale is a finite positive, dimensionless inverse-length factor (default 1).
+        scale is a finite positive, dimensionless inverse-length factor
+        (default 1).
         It is divided by the displayed x pixel spacing before passing to quiver.
         With the default scale_units='xy', maximum segment length is
         ampfactor * abs(dx) / scale; scale=2 makes segments half as long.
@@ -1870,10 +1874,10 @@ class PlotAstroData(AstroFrame):
 
         Default origin='lower' maps array rows directly to the supplied y grid;
         pixel-edge extent aligns RGB pixels with color and contour maps.
-        Grids must be uniform (rtol=1e-5). Axis flips act through display limits,
-        without reversing pixel arrays. Explicit imshow options (including
-        alpha, aspect, origin, and extent) override defaults; overriding origin
-        or extent can change alignment with other overlays.
+        Grids must be uniform (rtol=1e-5). Axis flips act through display
+        limits, without reversing pixel arrays. Explicit imshow options
+        (including alpha, aspect, origin, and extent) override defaults;
+        overriding origin or extent can change alignment with other overlays.
 
         Keyword groups accepted in ``**kwargs``:
             AstroData: Data input and metadata, such as ``fitsimage``,
@@ -2097,10 +2101,9 @@ class PlotAstroData(AstroFrame):
             override these values.
 
         Args:
-            filename (str or os.PathLike, optional): Output image file name. Existing
-                files may be overwritten, and figures managed by this
-                instance are closed after saving/showing. Defaults to
-                None.
+            filename (str or os.PathLike, optional): Output image file name.
+                Existing files may be overwritten, and figures managed by this
+                instance are closed after saving/showing. Defaults to None.
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
@@ -2305,8 +2308,8 @@ def plotprofile(coords: str | list[str] | tuple[str, ...]
         width (int or np.integer, optional): Positive rebinning step along v.
             Booleans, floats, and arrays are rejected. Defaults to 1.
         gaussfit (bool, optional): Fit the profiles. Defaults to False.
-        gauss_kwargs (dict, optional): Gaussian overlay style for Axes.plot, not fitting options.
-            None uses the default style.
+        gauss_kwargs (dict, optional): Gaussian overlay style for Axes.plot,
+            not fitting options. None uses the default style.
         title (list or tuple, optional): One string or Axes.set_title keyword
             dictionary per profile. Inputs are not modified. Defaults to None.
         text (list or tuple, optional): One Axes.text keyword dictionary
@@ -2314,7 +2317,8 @@ def plotprofile(coords: str | list[str] | tuple[str, ...]
         nrows (int or np.integer, optional): Subplot rows. 0 computes the
             required number from ncols and the profile count. Negative values,
             booleans, floats, and arrays are rejected. Defaults to 0.
-        ncols (int or np.integer, optional): Positive subplot column count. Defaults to 1.
+        ncols (int or np.integer, optional): Positive subplot column count.
+            Defaults to 1.
         fig (Figure, optional): External figure; supply together with ax.
             Only one profile/slice may use the pair. Defaults to None.
         ax (Axes, optional): Axes owned by fig, reused without adding a
@@ -2615,7 +2619,8 @@ def _plot_on_wall(d: AstroData, x: np.ndarray, y: np.ndarray, v: np.ndarray,
 
 @dataclass(frozen=True)
 class _SurfaceCube:
-    """Private finite plotting volume with ascending coordinates and spacings."""
+    """Private finite plotting volume with ascending coordinates and spacings.
+    """
     volume: np.ndarray
     x: np.ndarray
     y: np.ndarray
@@ -2626,7 +2631,8 @@ class _SurfaceCube:
 
 
 def _prepare_surface_cube(d: AstroData) -> _SurfaceCube:
-    """Validate and orient a private volume without changing processed data."""
+    """Validate and orient a private volume without changing processed data.
+    """
     if not isinstance(d.data, np.ndarray) or d.data.ndim != 3 or d.data.dtype.kind not in 'iuf':
         raise ValueError('plot3d() requires one real 3D spectral cube'
                          ' with at least two samples per axis.')
@@ -2649,7 +2655,8 @@ def _prepare_surface_cube(d: AstroData) -> _SurfaceCube:
 def _surface_traces(measure: ModuleType, cube: _SurfaceCube,
                     levels: np.ndarray, sigma: RealScalar,
                     cmap: str, alpha: RealScalar) -> list[dict[str, Any]]:
-    """Build paired isosurface meshes and triangle-edge traces in data units."""
+    """Build paired isosurface meshes and triangle-edge traces in data units.
+    """
     volume = cube.volume
     x, y, v = cube.x, cube.y, cube.v
     dx, dy, dv = cube.dx, cube.dy, cube.dv
@@ -2777,7 +2784,8 @@ def plot3d(levels: RealSequence = (3, 6, 12),
 
     Returns:
         _Plot3DResult: {'data': trace dictionaries, 'layout': Plotly Layout}, if
-        return_data_layout=True (no file is written or opened). Otherwise, no return.
+        return_data_layout=True (no file is written or opened).
+        Otherwise, no return.
     """
     levels = _surface_levels(levels)
     _surface_opacity(alpha)

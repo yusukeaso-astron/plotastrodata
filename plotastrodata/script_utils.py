@@ -104,7 +104,8 @@ d.sigma = n.std  # A float number in the data unit is acceptable."""
                       'where=np.isfinite(d.data), initial=0)\n'
                       'd.sigma = 0.01 * float(peak)')
         warnings.warn(f'Automatic noise estimation failed ({exc}). '
-                      f'Using rounded data limits. {reason} Edit the generated script.',
+                      f'Using rounded data limits. {reason}'
+                      ' Edit the generated script.',
                       UserWarning, stacklevel=3)
         noise = (f'# Automatic noise estimation failed.\n# {reason}\n'
                  '# Adjust sigma or uncomment the noise fit below.\n'
@@ -150,8 +151,8 @@ def generate_image_script(fitsimage: PathInput,
         OSError: The input cannot be read or the script cannot be written.
 
     Warns:
-        UserWarning: If noise estimation fails, the script uses rounded data limits,
-            comments out the noise fit and sets an editable provisional
+        UserWarning: If noise estimation fails, the script uses rounded data
+            limits, comments out the noise fit and sets an editable provisional
             sigma to 1% of the absolute peak.
 
     Notes:
@@ -248,8 +249,8 @@ def generate_cube_script(fitsimage: PathInput,
         OSError: The input cannot be read or the script cannot be written.
 
     Warns:
-        UserWarning: If noise estimation fails, the script uses rounded data limits,
-            comments out the noise fit and sets an editable provisional
+        UserWarning: If noise estimation fails, the script uses rounded data
+            limits, comments out the noise fit and sets an editable provisional
             sigma to 1% of the absolute peak.
 
     Notes:

@@ -183,8 +183,8 @@ def rel2abs(xrel: float | np.ndarray, yrel: float | np.ndarray,
     """Transform relative coordinates to absolute ones.
 
     Args:
-        xrel (float or np.ndarray): 0 <= xrel <= 1. 0 and 1 correspond to x[0] and
-            x[-1], respectively. Arbitrary shape.
+        xrel (float or np.ndarray): 0 <= xrel <= 1. 0 and 1 correspond to
+            x[0] and x[-1], respectively. Arbitrary shape.
         yrel (float or np.ndarray): same as xrel.
         x (np.ndarray or list): [x0, x0+dx, x0+2dx, ...]
         y (np.ndarray or list): [y0, y0+dy, y0+2dy, ...]

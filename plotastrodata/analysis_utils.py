@@ -40,7 +40,8 @@ __getattr__ = _lazy_exports(
     __name__,
     coord_utils=('coord2xy', 'rel2abs', 'xy2coord'),
     fits_utils=('FitsData', 'Jy2K', 'data2fits'),
-    fitting_utils=('EmceeCorner', 'gaussfit1d', 'gaussfit2d', 'gaussian2d', 'gaussian_deconvolve'),
+    fitting_utils=('EmceeCorner', 'gaussfit1d', 'gaussfit2d', 'gaussian2d',
+                   'gaussian_deconvolve'),
 )
 
 
@@ -1056,9 +1057,9 @@ class AstroData():
                 Omega = np.pi * self.beam[0] * self.beam[1] / 4. / np.log(2.)
                 prof *= np.abs(self.dx * self.dy) / Omega
         elif flux:
-            print('profile(flux=True): Beam metadata are missing or incomplete; '
-                  'assuming Jy/pixel and summing pixels without beam-area '
-                  'conversion.')
+            print('profile(flux=True): Beam metadata are missing or incomplete;'
+                  ' assuming Jy/pixel and summing pixels'
+                  ' without beam-area conversion.')
         gfitres = self._gfit_profile(prof, gaussfit)
         return self.v, prof, gfitres
 
@@ -1310,7 +1311,9 @@ _Grid = list[np.ndarray | None]
 
 def _validate_shared_grid(expected_grid: _Grid, actual_grid: _Grid,
                           dataset: int) -> None:
-    """Require matching processed grids, including missing axes (rtol=1e-7, atol=0)."""
+    """Require matching processed grids, including missing axes
+    (rtol=1e-7, atol=0).
+    """
     for name, expected, actual in zip(('x', 'y', 'v'),
                                       expected_grid, actual_grid):
         same = expected is None and actual is None
@@ -1687,9 +1690,10 @@ class AstroFrame():
         fields are normalized to per-dataset lists, FITS-derived values
         are filled, trimming and coordinate-frame changes are applied,
         and bookkeeping fields such as ``fitsimage``, ``fitsimage_org``,
-        ``Tb``, ``cfactor``, ``sigma``, and ``dist`` are updated. Multiple datasets
-        must have matching processed coordinate grids (rtol=1e-7, atol=0).
-        A mismatch raises ValueError; this operation mutates d in place.
+        ``Tb``, ``cfactor``, ``sigma``, and ``dist`` are updated.
+        Multiple datasets must have matching processed coordinate grids
+        (rtol=1e-7, atol=0). A mismatch raises ValueError;
+        this operation mutates d in place.
 
         swapxy exchanges the data's last two axes and x/y coordinates, and
         changes beam angles to 90 - bpa. AstroData does not remember or undo

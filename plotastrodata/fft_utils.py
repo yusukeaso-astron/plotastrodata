@@ -322,8 +322,8 @@ class FftCentering:
                 None.
 
         Returns:
-            np.ndarray or Callable: FFT result. When f is None, the return is the
-            FFT function.
+            np.ndarray or Callable: FFT result. When f is None,
+            the return is the FFT function.
         """
         if self.ndim == 1:
             def func(f: np.ndarray) -> np.ndarray:
@@ -354,8 +354,8 @@ class FftCentering:
                 None.
 
         Returns:
-            np.ndarray or Callable: iFFT result. When F is None, the return is the
-            iFFT function.
+            np.ndarray or Callable: iFFT result. When F is None,
+            the return is the iFFT function.
         """
         if self.ndim == 1:
             def func(F: np.ndarray) -> np.ndarray:
@@ -524,18 +524,20 @@ def fftfitssample(fitsimage: PathInput, center: str | None = None,
     Args:
         fitsimage (str or os.PathLike): Input fits name in the unit of Jy/pixel.
         center (str, optional): Text coordinate. Defaults to None.
-        index_u (int or np.integer or np.ndarray, optional): Indices. Output from the
-            getindex mode. Defaults to None.
-        index_v (int or np.integer or np.ndarray, optional): Indices. Output from the
-            getindex mode. Defaults to None.
-        xlim (list or tuple or np.ndarray, optional): Range of x for zero padding in arcsec.
-        ylim (list or tuple or np.ndarray, optional): Range of y for zero padding in arcsec.
+        index_u (int or np.integer or np.ndarray, optional): Indices.
+            Output from the getindex mode. Defaults to None.
+        index_v (int or np.integer or np.ndarray, optional): Indices.
+            Output from the getindex mode. Defaults to None.
+        xlim (list or tuple or np.ndarray, optional):
+            Range of x for zero padding in arcsec.
+        ylim (list or tuple or np.ndarray, optional):
+            Range of y for zero padding in arcsec.
         getindex (bool, optional): True outputs [index_u, index_v].
             Defaults to False.
-        u_sample (float or np.floating or np.ndarray, optional): 1D array. Observed u. Defaults
-            to None.
-        v_sample (float or np.floating or np.ndarray, optional): 1D array. Observed u. Defaults
-            to None.
+        u_sample (float or np.floating or np.ndarray, optional):
+            1D array. Observed u. Defaults to None.
+        v_sample (float or np.floating or np.ndarray, optional):
+            1D array. Observed u. Defaults to None.
 
     Returns:
         np.ndarray or complex or np.clongdouble: Indices or sampled FFT.
@@ -558,6 +560,7 @@ def fftfitssample(fitsimage: PathInput, center: str | None = None,
         return np.array([index_u, index_v])
     else:
         result = F[index_v, index_u]
-        if isinstance(result, np.complexfloating) and not isinstance(result, np.clongdouble):
+        if (isinstance(result, np.complexfloating)
+                and not isinstance(result, np.clongdouble)):
             return complex(result)
         return result

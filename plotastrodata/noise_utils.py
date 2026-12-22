@@ -348,8 +348,8 @@ class Noise:
         plotastrodata.fitting_utils.EmceeCorner.
 
         Supports unweighted histograms with integer bin counts, automatic
-        selectors, or explicit equally spaced edges. The likelihood uses raw counts
-        and midpoint densities integrated with a shared bin width.
+        selectors, or explicit equally spaced edges. The likelihood uses raw
+        counts and midpoint densities integrated with a shared bin width.
         mean and std are Python floats except for extended-precision results.
         Warns when the fitted width is within 1% of its lower bound;
         emission or outliers may have inflated the initialization scale.

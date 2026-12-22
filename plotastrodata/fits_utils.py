@@ -204,7 +204,8 @@ class FitsData:
         cunit1 = self.get_header('CUNIT1')
         cunit2 = self.get_header('CUNIT2')
         if not (isdeg(cunit1) and isdeg(cunit2)):
-            print(f'CUNIT1=\'{cunit1}\' and CUNIT2=\'{cunit2}\'. \'center\' is ignored.')
+            print(f'CUNIT1=\'{cunit1}\' and CUNIT2=\'{cunit2}\'.'
+                  ' \'center\' is ignored.')
             return None
         ra_deg = self.get_header('CRVAL1')
         dec_deg = self.get_header('CRVAL2')
@@ -557,8 +558,8 @@ def data2fits(d: np.ndarray, h: dict[str, Any] | fits.Header = {},
     Args:
         d (np.ndarray): N-D array.
         h (dict or fits.Header, optional): Additional FITS header. Defaults to {}.
-        templatefits (str or os.PathLike, optional): FITS file whose header is used as
-            a template. Defaults to None.
+        templatefits (str or os.PathLike, optional):
+            FITS file whose header is used as a template. Defaults to None.
         fitsimage (str, optional): Output filename, with or without
             '.fits'. Existing files with the same name are overwritten.
             Defaults to 'test'.

@@ -63,9 +63,9 @@ def BnuT(T: FloatInput | np.ndarray = 30,
 
     Returns:
         float or np.longdouble or np.ndarray: Planck function in SI units.
-        Ordinary scalar results are Python floats; extended-precision
-        scalars and computed array dtypes are preserved. Array inputs, including
-        zero-dimensional arrays, produce arrays.
+            Ordinary scalar results are Python floats; extended-precision
+            scalars and computed array dtypes are preserved. Array inputs,
+            including zero-dimensional arrays, produce arrays.
     """
     from plotastrodata import const_utils as cu
 
@@ -88,8 +88,8 @@ def JnuT(T: FloatInput | np.ndarray = 30,
     Returns:
         float or np.longdouble or np.ndarray: Brightness temperature in K.
         Ordinary scalar results are Python floats; extended-precision
-        scalars and computed array dtypes are preserved. Array inputs, including
-        zero-dimensional arrays, produce arrays.
+        scalars and computed array dtypes are preserved. Array inputs,
+        including zero-dimensional arrays, produce arrays.
     """
     from plotastrodata import const_utils as cu
 

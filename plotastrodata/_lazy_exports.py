@@ -4,9 +4,12 @@ from importlib import import_module
 from typing import Any
 
 
-def lazy_exports(module: str, **sources: tuple[str, ...]) -> Callable[[str], Any]:
+def lazy_exports(module: str, **sources: tuple[str, ...]
+                 ) -> Callable[[str], Any]:
     """Build a module __getattr__ for explicitly listed package re-exports."""
-    origins = {name: source for source, names in sources.items() for name in names}
+    origins = {name: source
+               for source, names in sources.items()
+               for name in names}
 
     def resolve(name: str) -> Any:
         if name not in origins:

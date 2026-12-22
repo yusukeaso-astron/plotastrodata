@@ -162,8 +162,8 @@ def reform_data(c: np.ndarray, v_in: np.ndarray | None,
 
 def RGIxy(y: np.ndarray, x: np.ndarray, data: np.ndarray,
           yxnew: tuple[np.ndarray, np.ndarray] | list[np.ndarray]
-          | np.ndarray | None = None,
-          **kwargs: Any) -> '_types.RGI | list[_types.RGI] | list[list[_types.RGI]] | np.ndarray':
+          | np.ndarray | None = None, **kwargs: Any
+          ) -> '_types.RGI | list[_types.RGI] | list[list[_types.RGI]] | np.ndarray':
     """RGI for x and y at each channel.
 
     Default keyword values:
