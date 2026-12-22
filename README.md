@@ -157,3 +157,14 @@ See [Conventions and usage notes](docs/conventions.rst) for data formats, coordi
 ## License
  
 "plotastrodata" is under [GNU General Public License Version 3](https://www.gnu.org/licenses/gpl-3.0.html).
+
+## Testing
+
+CI runs `test_plotastrodata.py` on Python 3.11, 3.12, 3.13, and 3.15.
+To run the example image-comparison test locally:
+
+```sh
+MPLBACKEND=Agg python -m pytest -q test_plotastrodata.py
+```
+
+This test executes the examples and refreshes their generated output files.

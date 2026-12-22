@@ -1,9 +1,0 @@
-{
-  "completed_utc": "2026-12-21 07:50:03 UTC",
-  "revision": "308e0dc6bdb3de7b7ee12693abaa0f74a465320e",
-  "runtime_paths": {
-    "python312": "/private/tmp/plotastro-bench312/bin/python",
-    "python315": "/opt/anaconda3/envs/py315/bin/python"
-  },
-  "notes": "Completion timestamp observed after timing and main cProfile matrices; supplemental rendering diagnostic and artifact analysis followed."
-}

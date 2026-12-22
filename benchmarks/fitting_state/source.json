@@ -1,8 +1,0 @@
-{
-  "files_sha256": {
-    "plotastrodata/fitting_utils.py": "4116b31a0309d63d6d65e7afff8ca073f928e867da9c2f7aadb94945cb0ccfc4",
-    "tests/test_fitting_concurrency.py": "779a365a583a2ce4720e2419973b3c221a00d486d19a89eb7c63ee4e5781779f",
-    "tests/test_fitting_utils.py": "7df0eefcbed386b725eeeab1947aa04e8631cca6af1b99c0082bedbccf01a134",
-    "docs/fitting.rst": "5c79aafd61eeb4e2936ce5dc59a4faa471839ba3712a712823b2fa8dc9c34a26"
-  }
-}

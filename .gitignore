@@ -27,13 +27,7 @@ pip-delete-this-directory.txt
 .cache/
 .dmypy.json
 dmypy.json
-.coverage
-.coverage.*
-htmlcov/
 nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
 *.log
 
 # Local environments (keep example configuration files available)
