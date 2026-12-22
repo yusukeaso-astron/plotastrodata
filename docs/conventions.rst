@@ -127,6 +127,22 @@ and ``(v, x)`` for position-velocity (PV) diagrams. Coordinate arrays must
 match the corresponding dimensions. Selecting ``channelnumber`` retains a
 singleton channel axis, ``(1, ny, nx)``, in the plotting data.
 
+To get the processed coordinates without loading image pixels or beam tables,
+set the frame's ``fitsimage`` and call ``read_grid()``::
+
+    frame = AstroFrame(fitsimage="cube.fits", vsys=2., vmin=-5., vmax=5.)
+    x, y, v = frame.read_grid(xskip=2, yskip=2)
+
+The method applies the frame's limits, axis order and spatial sampling.
+It returns ``v=None`` for an image without a spectral axis. In PV mode,
+``v`` follows processed y before quadrant averaging, so it contains positions
+when ``swapxy=True``. Use ``restfreq`` to override the FITS rest frequency.
+
+When ``fitsimage`` is supplied without an explicit ``v``, ``PlotAstroData``
+uses this header-only path to plan panels. The header dimensions are checked
+at this stage. Problems with the pixel data may only become apparent when
+a plotting layer or ``AstroFrame.read()`` loads the image.
+
 Spatial offsets are in arcseconds for ``dist=1``, or au when ``dist`` is the
 source distance in parsecs. Velocities are in km/s and rest frequencies in Hz.
 FITS writing converts spatial units back to degrees even without a sky center.

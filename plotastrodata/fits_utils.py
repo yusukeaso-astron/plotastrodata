@@ -119,6 +119,13 @@ class FitsData:
     def __init__(self, fitsimage: PathInput) -> None:
         self.fitsimage = fitsimage
 
+    @classmethod
+    def _from_header(cls, fitsimage: PathInput) -> 'FitsData':
+        """Read only the primary header, skipping any beam table."""
+        fd = cls(fitsimage)
+        fd.header = fits.getheader(fitsimage, 0)
+        return fd
+
     def gen_hdu(self) -> None:
         """Generate self.hdu, which is astropy.io.fits.open()[0].
         """
@@ -314,9 +321,9 @@ class FitsData:
             del h[k]
         print(f'WCS rotation was found (CROTA2 = {crota2:f} deg).')
 
-    def _rotate_cd(self) -> None:
+    def _recenter_cd(self) -> None:
+        """Move the reference pixel and coordinate origin to the image center."""
         h = self.header
-        data = self.get_data()
         ic = len(self.x) // 2
         jc = len(self.y) // 2
         h['CRPIX1'] = ic + 1
@@ -330,6 +337,11 @@ class FitsData:
         h['CRVAL2'] = yc
         self.x = self.x - self.x[ic]
         self.y = self.y - self.y[jc]
+
+    def _rotate_cd(self) -> None:
+        """Resample the image on the recentered grid for a full read."""
+        h = self.header
+        data = self.get_data()
         x = self.x / (3600 if isdeg(h['CUNIT1']) else 1)
         y = self.y / (3600 if isdeg(h['CUNIT2']) else 1)
         X, Y = np.meshgrid(x, y)
@@ -442,6 +454,14 @@ class FitsData:
             pv (bool, optional): Mode for position-velocity diagram.
                 Defaults to False.
         """
+        self._grid_coordinates(center, dist, restfreq, vsys, pv)
+        if self.wcsrot:
+            self._rotate_cd()
+
+    def _grid_coordinates(self, center: str | None, dist: float,
+                          restfreq: FloatInput | None, vsys: float, pv: bool
+                          ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+        """Generate coordinate vectors without loading or resampling pixels."""
         h = self.get_header()
         # WCS rotation (Calabretta & Greisen 2002, Astronomy & Astrophysics, 395, 1077)
         self._read_cd()
@@ -460,7 +480,8 @@ class FitsData:
             gen_y(self._get_array(2))
             gen_v(self._get_array(3))
         if self.wcsrot:
-            self._rotate_cd()
+            self._recenter_cd()
+        return self.x, self.y, self.v
 
     def get_grid(self, **kwargs: Any
                  ) -> tuple[np.ndarray | None, np.ndarray | None,

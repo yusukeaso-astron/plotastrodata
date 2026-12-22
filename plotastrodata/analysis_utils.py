@@ -128,6 +128,17 @@ def _profile_ellipses(ellipse: Any, nprof: int) -> np.ndarray:
     return ellipses
 
 
+def _quadrant_axis(axis: np.ndarray) -> tuple[np.ndarray, int]:
+    """Build the symmetric interpolation axis and locate its zero."""
+    if len(axis) < 2:
+        raise ValueError('quadrantmean requires at least two pixels per axis.')
+    if axis[1] < axis[0]:
+        axis = axis[::-1]
+    step = axis[1] - axis[0]
+    n = int(np.ceil(np.max(np.abs(axis)) / step))
+    return np.linspace(-n, n, 2 * n + 1) * step, n
+
+
 def quadrantmean(data: np.ndarray, x: np.ndarray, y: np.ndarray,
                  quadrants: Literal['13', '24'] = '13'
                  ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -148,18 +159,12 @@ def quadrantmean(data: np.ndarray, x: np.ndarray, y: np.ndarray,
     if quadrants not in ['13', '24']:
         raise ValueError("quadrants must be '13' or '24'.")
 
-    if len(x) < 2 or len(y) < 2:
-        raise ValueError('quadrantmean requires at least two pixels per axis.')
+    xnew, nx = _quadrant_axis(x)
+    ynew, ny = _quadrant_axis(y)
     if x[1] < x[0]:
         x, data = x[::-1], data[:, ::-1]
     if y[1] < y[0]:
         y, data = y[::-1], data[::-1, :]
-    dx = x[1] - x[0]
-    dy = y[1] - y[0]
-    nx = int(np.ceil(np.max(np.abs(x)) / dx))
-    ny = int(np.ceil(np.max(np.abs(y)) / dy))
-    xnew = np.linspace(-nx, nx, 2 * nx + 1) * dx
-    ynew = np.linspace(-ny, ny, 2 * ny + 1) * dy
     s = 1 if quadrants == '13' else -1
     from scipy.interpolate import RegularGridInterpolator as RGI
 
@@ -1333,8 +1338,8 @@ class AstroFrame():
             0..
         center (str, optional): Central coordinate like '12h34m56.7s
             12d34m56.7s'. Defaults to None.
-        fitsimage (str or os.PathLike, optional): Fits to get center.
-            Defaults to None.
+        fitsimage (str or os.PathLike, optional): FITS file for the center
+            and ``read_grid()``. Defaults to None.
         rmax (float, optional): The x range is [-rmax, rmax]. The y
             range is [-rmax, rmax]. Defaults to 1e10.
         xmax (float, optional): The x range is [xmin, xmax]. Defaults to
@@ -1417,7 +1422,7 @@ class AstroFrame():
         if self.fitsimage is not None and self.center is None:
             from plotastrodata.fits_utils import FitsData
 
-            self.center = FitsData(self.fitsimage).get_center()
+            self.center = FitsData._from_header(self.fitsimage).get_center()
 
     def pos2xy(self, poslist: Position | list[Position]
                | tuple[Position, ...]) -> np.ndarray:
@@ -1494,38 +1499,21 @@ class AstroFrame():
         d.bunit[i] = fd.get_header('BUNIT')
         return list(grid)
 
-    def _shift_center(self, d: AstroData, i: int, grid: _Grid) -> _Grid:
-        corg = d.center[i]
+    def _shift_center(self, grid: _Grid, corg: str | None) -> str | None:
+        """Shift the spatial grids in place and return their new center."""
         cnew = self.center
         if self.pv or cnew is None or corg is None or corg == cnew:
-            return grid
+            return corg
 
         cx, cy = coord2xy(corg, cnew) * 3600 * self.dist
         grid[0] = grid[0] + cx  # Don't use += cx.
         grid[1] = grid[1] + cy  # Don't use += cy.
-        d.center[i] = cnew
-        return grid
+        return cnew
 
-    def _ascending_v(self, d: AstroData, i: int,
-                     v: np.ndarray | None) -> None:
-        if v is not None and len(v) > 1 and v[1] < v[0]:
-            d.data[i], v = d.data[i][::-1], v[::-1]
-            print('Velocity has been inverted.')
-        d.v = v
-
-    def _xyskip(self, d: AstroData, i: int,
-                x: np.ndarray, y: np.ndarray) -> None:
-        d.x = x[::self.xskip]
-        d.y = y[::self.yskip]
-        data = np.moveaxis(d.data[i], [-2, -1], [0, 1])
-        data = data[::self.yskip, ::self.xskip]
-        d.data[i] = np.moveaxis(data, [0, 1], [-2, -1])
-
-    def _validate_data_grid(self, data: np.ndarray, grid: _Grid,
+    def _validate_data_grid(self, shape: tuple[int, ...], grid: _Grid,
                             dataset: int) -> None:
-        """Validate array axes before trimming or spatial subsampling.
-        """
-        shape = np.shape(np.squeeze(data))
+        """Validate the squeezed array shape before trimming or subsampling."""
+        shape = tuple(n for n in shape if n != 1)
         if len(shape) not in [2, 3]:
             raise ValueError(
                 f'Dataset {dataset} must be 2D or 3D; got shape {shape}.')
@@ -1550,19 +1538,91 @@ class AstroFrame():
                     f'Dataset {dataset} {name} has length {len(axis)}, but '
                     f'the corresponding data axis has length {expected}.')
 
-    def _trim_skip(self, d: AstroData, i: int, grid: _Grid) -> None:
-        d.data[i], grid = trim(data=d.data[i],
-                               x=grid[0], y=grid[1], v=grid[2],
+    def _process_grid(self, grid: _Grid, data: np.ndarray | None = None
+                      ) -> tuple[np.ndarray | None, np.ndarray, np.ndarray,
+                                 np.ndarray | None]:
+        """Apply the same axis operations with or without image pixels."""
+        data, (x, y, v) = trim(data=data, x=grid[0], y=grid[1], v=grid[2],
                                xlim=self.xlim, ylim=self.ylim,
                                vlim=self.vlim, pv=self.pv)
-        self._ascending_v(d, i, v=grid[2])
-        grid = [grid[0], d.v] if self.pv else [grid[0], grid[1]]
-        if self.swapxy:
-            grid.reverse()
-            d.data[i] = np.swapaxes(d.data[i], -2, -1)
-        self._xyskip(d, i, x=grid[0], y=grid[1])
+        if v is not None and len(v) > 1 and v[1] < v[0]:
+            v = v[::-1]
+            if data is not None:
+                data = data[::-1]
+            print('Velocity has been inverted.')
         if self.pv:
-            d.v = d.y
+            y = v
+        if self.swapxy:
+            x, y = y, x
+            if data is not None:
+                data = np.swapaxes(data, -2, -1)
+        x, y = x[::self.xskip], y[::self.yskip]
+        if data is not None:
+            data = data[..., ::self.yskip, ::self.xskip]
+        return data, x, y, y if self.pv else v
+
+    def read_grid(self, restfreq: FloatInput | None = None,
+                  xskip: IntegerScalar = 1, yskip: IntegerScalar = 1
+                  ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+        """Read the processed coordinate axes from the frame's FITS header.
+
+        Apply the same center, distance, velocity limits, axis order and
+        spatial sampling as ``read()``. No pixels or beam tables are read.
+        Only the header shape is checked, so pixel errors can surface later.
+
+        Args:
+            restfreq (float, optional): Rest frequency in Hz. By default use
+                the FITS metadata. Zero keeps frequency coordinates in Hz.
+            xskip, yskip (int or np.integer): Positive sampling steps along
+                processed x and y. Both default to 1.
+
+        Returns:
+            tuple: One-dimensional (x, y, v) arrays. v is None when the FITS
+            image has no spectral axis. In PV mode v follows processed y
+            before quadrant averaging, including positions after swapping.
+
+        Raises:
+            ValueError: The frame has no fitsimage or the grid is invalid.
+        """
+        if self.fitsimage is None:
+            raise ValueError('read_grid() requires a frame with fitsimage.')
+        self._set_skips(xskip, yskip)
+        from plotastrodata.fits_utils import FitsData
+
+        fd = FitsData._from_header(self.fitsimage)
+        header = fd.get_header()
+        shape = tuple(header[f'NAXIS{i}'] for i in range(header['NAXIS'], 0, -1))
+        if not shape:
+            raise ValueError(f'Primary HDU in {self.fitsimage!s} contains no data.')
+        if restfreq is None:
+            restfreq = self._get_restfreq(header)
+        center = self.center
+        if center is None and not self.pv:
+            center = fd.get_center()
+        grid = list(fd._grid_coordinates(center, self.dist, restfreq,
+                                         self.vsys, self.pv))
+        self._validate_data_grid(shape, grid, 0)
+        self._shift_center(grid, fd.get_center() if fd.wcsrot else center)
+        _, x, y, v = self._process_grid(grid)
+        if self.quadrants is not None:
+            if sum(n != 1 for n in shape) != 2:
+                raise ValueError('data must be a 2D array.')
+            x, ix = _quadrant_axis(x)
+            y, iy = _quadrant_axis(y)
+            x, y = x[ix:], y[iy:]
+        if self.swapxy:
+            print('x and y axes have been swapped; subsequent operations'
+                  ' use the current axis order.')
+        return x, y, v
+
+    def _set_skips(self, xskip: IntegerScalar, yskip: IntegerScalar) -> None:
+        _require_integer(xskip, 'xskip')
+        _require_integer(yskip, 'yskip')
+        self.xskip = int(xskip)
+        self.yskip = int(yskip)
+
+    def _trim_skip(self, d: AstroData, i: int, grid: _Grid) -> None:
+        d.data[i], d.x, d.y, d.v = self._process_grid(grid, d.data[i])
         for axis in ['x', 'y', 'v']:
             setattr(d, f'd{axis}', _get_gridsep(getattr(d, axis)))
 
@@ -1615,9 +1675,9 @@ class AstroFrame():
         d.sigma_org[i] = d.sigma[i]
         grid = self._read_fitsimage(d, i, grid=grid)
         if d.data[i] is not None:
-            self._validate_data_grid(d.data[i], grid, i)
+            self._validate_data_grid(np.shape(d.data[i]), grid, i)
             d.sigma[i] = estimate_rms(d.data[i], d.sigma[i])
-            grid = self._shift_center(d, i, grid)
+            d.center[i] = self._shift_center(grid, d.center[i])
             self._trim_skip(d, i, grid)
             if self.quadrants is not None:
                 d.data[i], d.x, d.y \
@@ -1666,11 +1726,8 @@ class AstroFrame():
             xskip, yskip (int or np.integer): Positive spatial pixel skips.
                 Booleans, floats, and arrays are rejected. Defaults to 1.
         """
-        _require_integer(xskip, 'xskip')
-        _require_integer(yskip, 'yskip')
+        self._set_skips(xskip, yskip)
         d.dist = self.dist
-        self.xskip = int(xskip)
-        self.yskip = int(yskip)
         for name in ASTRODATA_ARGS:
             setattr(d, name, _as_list(getattr(d, name), d.n))
         d.beam = _as_list(d.beam, d.n, isbeam=True)

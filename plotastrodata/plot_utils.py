@@ -734,8 +734,9 @@ class PlotAstroData(AstroFrame):
     kwargs is the arguments of AstroFrame to define plotting ranges.
 
     Args:
-        v (np.ndarray, optional): Used to set up channels if fitsimage
-            not given. Defaults to None.
+        v (np.ndarray, optional): Explicit channel coordinates. If omitted,
+            infer channels from the FITS header without loading image pixels.
+            Defaults to None.
         vskip (int or np.integer, optional): How many channels are skipped.
             Defaults to 1.
         veldigit (int or np.integer, optional): How many digits after
@@ -808,10 +809,7 @@ class PlotAstroData(AstroFrame):
         self._explicit_vmax = 'vmax' in kwargs
         internalfig = fig is None
         if self.fitsimage is not None and v is None:
-            d = AstroData(fitsimage=self.fitsimage,
-                          restfreq=restfreq, sigma=None)
-            self.read(d)
-            v = d.v
+            _, _, v = self.read_grid(restfreq=restfreq)
         v = _get_v(p=self, v=v, vskip=vskip)
         plan = _plan_panels(v, self.pv, channelnumber, nrows, ncols)
         if ax is not None and plan.nchan != 1:
