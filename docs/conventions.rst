@@ -317,3 +317,10 @@ are no longer provided. Heavy dependencies are still imported near their use.
 Grid helpers ``nearest_index`` and ``trim`` are defined in ``grid_utils``;
 ``other_utils`` no longer exports them. Validated configuration
 aliases are defined in ``_validated_types``, separately from plain types.
+
+Private channel-map preparation and 3D surface construction are grouped in
+``_plot_helpers``, where channel preparation uses ``_reform_grid`` and
+``_reform_data``. The old ``reform_grid`` and ``reform_data`` names are no
+longer exported from ``other_utils``. Public plotting entry points remain in ``plot_utils``.
+Private sampler callbacks and convergence calculations live in
+``_fitting_helpers``; ``EmceeCorner`` and ``logp`` remain in ``fitting_utils``.

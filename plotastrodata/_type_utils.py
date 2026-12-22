@@ -1,4 +1,4 @@
-"""Annotated numeric types and output-boundary precision helpers.
+"""Shared input/output types and output-boundary precision helpers.
 
 Pydantic field coercion and preservation of computed output types are separate
 from the noncoercing input checks in _validation_utils. A 0D array is not
@@ -7,17 +7,10 @@ explicitly requests scalar output.
 """
 
 from dataclasses import field
+from os import PathLike
 from typing import Any, Literal, overload
 
 import numpy as np
-
-from plotastrodata._input_types import (
-    FloatInput,
-    IntegerScalar,
-    PathInput,
-    RealScalar,
-)
-
 
 __all__ = [
     'BeamInput', 'FloatInput', 'FloatScalar', 'GaussianShape', 'IntegerScalar',
@@ -33,6 +26,10 @@ FloatScalar = float | np.longdouble
 GaussianShape = tuple[FloatScalar, FloatScalar, FloatScalar]
 
 # Shared input types; validated settings are separate from uncoerced inputs.
+IntegerScalar = int | np.integer
+FloatInput = float | np.floating
+PathInput = str | PathLike[str]
+RealScalar = IntegerScalar | FloatInput
 RealSequence = list[RealScalar] | tuple[RealScalar, ...] | np.ndarray
 PositionPair = tuple[RealScalar, RealScalar] | list[RealScalar] | np.ndarray
 Position = str | PositionPair

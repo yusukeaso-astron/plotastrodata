@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Sequence
 
 from PIL import Image
 
-from plotastrodata._input_types import PathInput, RealScalar
+from plotastrodata._type_utils import PathInput, RealScalar
 from plotastrodata._validation_utils import (
     _is_finite_real_scalar,
     _is_positive_real_scalar,

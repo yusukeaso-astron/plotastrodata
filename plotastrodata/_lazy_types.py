@@ -1,11 +1,12 @@
 """Resolve expensive annotation types only when runtime tools request them."""
 from typing import TYPE_CHECKING
 
-__all__ = ["FK4", "FK5", "RGI", "BaseCoordinateFrame", "Figure", "Header"]
+__all__ = ["FK4", "FK5", "RGI", "BaseCoordinateFrame", "Figure", "Axes", "Header"]
 
 if TYPE_CHECKING:
     from astropy.coordinates import FK4, FK5, BaseCoordinateFrame
     from astropy.io.fits import Header
+    from matplotlib.axes import Axes
     from matplotlib.figure import Figure
     from scipy.interpolate import RegularGridInterpolator as RGI
 
@@ -19,6 +20,10 @@ def __getattr__(name: str) -> type:
         from astropy.io.fits import Header
 
         return Header
+    if name == 'Axes':
+        from matplotlib.axes import Axes
+
+        return Axes
     if name == 'Figure':
         from matplotlib.figure import Figure
 
