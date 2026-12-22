@@ -30,7 +30,11 @@ from plotastrodata.fitting_utils import EmceeCorner
 
 
 class NoiseEstimationError(ValueError):
-    """Automatic histogram noise estimation failed during range selection."""
+    """Raised when automatic histogram noise estimation fails in
+    ``estimate_ranges()``.
+
+    Input validation errors propagate without being wrapped in this exception.
+    """
 
 
 def normalize(range: tuple[float, float] = (-3.5, 3.5),
