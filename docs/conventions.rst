@@ -184,7 +184,7 @@ Noise, fitting, and FITS regeneration
 
 For the selected pixels, ``Noise`` stores the mean and standard deviation
 as ``m0`` and ``s0``, and the median and robust dispersion as ``med`` and
-``smed``. Code that used ``Noise.mad`` should now use ``Noise.smed``.
+``smed``.
 
 .. math::
 
@@ -198,8 +198,7 @@ at the upper endpoint is therefore 75%. SciPy's ``ndtri(p)`` returns the
 standard normal quantile :math:`\Phi^{-1}(p)`, so ``C = ndtri(0.75)**2``.
 
 For an even sample, ``smed`` averages the two middle squared deviations
-before taking the square root. This can give a different result from the
-previous scaled median absolute deviation. For middle absolute deviations
+before taking the square root. For middle absolute deviations
 ``a`` and ``b``, the implementation uses ``hypot(a, b) / sqrt(2 * C)`` to
 avoid overflow or underflow from squaring.
 
@@ -311,16 +310,14 @@ Import locations
 Import functions and classes from the modules that define them. For example,
 use ``analysis_utils.AstroData``, ``fits_utils.Jy2K``,
 ``coord_utils.coord2xy``, ``fitting_utils.gaussfit1d`` and
-``other_utils.close_figure``. Historical cross-module compatibility re-exports
-are no longer provided. Heavy dependencies are still imported near their use.
+``other_utils.close_figure``. Heavy dependencies are imported near their use.
 ``isdeg`` is defined in ``fits_utils``, where it checks FITS angular-unit strings.
-Grid helpers ``nearest_index`` and ``trim`` are defined in ``grid_utils``;
-``other_utils`` no longer exports them. Validated configuration
-aliases are defined in ``_validated_types``, separately from plain types.
+Grid helpers ``nearest_index`` and ``trim`` are defined in ``grid_utils``.
+Validated configuration aliases are defined in ``_validated_types``,
+separately from plain types.
 
 Private channel-map preparation and 3D surface construction are grouped in
 ``_plot_helpers``, where channel preparation uses ``_reform_grid`` and
-``_reform_data``. The old ``reform_grid`` and ``reform_data`` names are no
-longer exported from ``other_utils``. Public plotting entry points remain in ``plot_utils``.
+``_reform_data``. Public plotting entry points are in ``plot_utils``.
 Private sampler callbacks and convergence calculations live in
-``_fitting_helpers``; ``EmceeCorner`` and ``logp`` remain in ``fitting_utils``.
+``_fitting_helpers``; ``EmceeCorner`` and ``logp`` are in ``fitting_utils``.

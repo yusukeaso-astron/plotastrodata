@@ -100,25 +100,6 @@ PB correction. The array-based function is `noise_utils.estimate_ranges`,
 with the same `pbcor` option and optional `sigma`. Here, `rmax` is a symmetric
 spatial half-width; 2D images return `None` for both velocity limits.
 
-## Combining saved figures
-
-Use `concat_pngs` or `concat_pdfs` to place saved figures in a grid:
-
-```python
-from plotastrodata.pngpdf_utils import concat_pngs, concat_pdfs
-
-concat_pngs(["a.png", "b.png"], "grid.png", columns=2, padding=10)
-concat_pdfs(["a.pdf", "b.pdf"], "grid.pdf", columns=2, padding=10)
-```
-
-Both use direct scaling, whole-unit rounding, and centered placement. Padding
-is measured in pixels for PNG and points for PDF; PNG DPI metadata is ignored.
-Matching numeric source dimensions produce matching grid geometry. Optional
-`scale_factors` accepts one multiplier per input or a nested grid with missing
-entries defaulting to 1. PDF grids use only the first page of each unencrypted
-input and preserve vector content. PNG supports transparent backgrounds.
-Pillow and pypdf are installed with plotastrodata.
-
 ## Requirement
 
 The fitting libraries below are installed by default, but imported only when
@@ -157,26 +138,3 @@ See [Conventions and usage notes](docs/conventions.rst) for data formats, coordi
 ## License
  
 "plotastrodata" is under [GNU General Public License Version 3](https://www.gnu.org/licenses/gpl-3.0.html).
-
-## Reproducible fitting
-
-Use `EmceeCorner.fit(seed=42)` for reproducible MCMC sampling within the same
-software environment. Each fitter owns its bounds and random state;
-`np.random.seed()` does not control these fits. Standalone `logp(parameters,
-bounds)` requires explicit bounds, while `fitter.logp(parameters)` uses that
-instance's bounds. Bounds are strict: points exactly on a boundary have zero
-prior probability. See [independent fitting and sampling guidance](docs/fitting.rst).
-
-Heavy dependencies are loaded when their functionality is used, so first-use
-latency can include imports. This does not require Python 3.15 native lazy imports.
-
-## Testing
-
-CI runs `test_plotastrodata.py` on Python 3.11, 3.12, 3.13, 3.14, and 3.15.
-To run the example image-comparison test locally:
-
-```sh
-MPLBACKEND=Agg python -m pytest -q test_plotastrodata.py
-```
-
-This test executes the examples and refreshes their generated output files.

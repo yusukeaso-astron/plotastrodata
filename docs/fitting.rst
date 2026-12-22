@@ -22,9 +22,9 @@ regardless of other fits. Different seeds select different streams. With
 and NumPy integer scalars from 0 through ``2**32 - 1``; booleans, floats and arrays
 are rejected.
 
-``np.random.seed`` no longer controls MCMC fits, and fitting does not advance
-NumPy's global random stream. Use ``fit(seed=...)`` instead. The convenience
-functions ``gaussfit1d`` and ``gaussfit2d`` also accept ``seed`` through their
+MCMC fits use instance-owned random streams, independent of
+``np.random.seed``, and do not advance NumPy's global random stream.
+The convenience functions ``gaussfit1d`` and ``gaussfit2d`` also accept ``seed`` through their
 forwarded fit options; it controls each of their two sampling passes.
 
 ``samples`` and ``lnp`` contain post-burn-in values at the cold temperature.
@@ -71,9 +71,9 @@ support it; correctness of independent instances does not guarantee a speedup.
 Likelihood worker processes and progress
 -----------------------------------------
 
-``fit(ncores=...)`` still controls the process pool for likelihood evaluations
-within a single fit. Pools now use ``spawn`` on every platform, so worker startup
-may cost more than a fork-based pool. For ``ncores > 1``, define likelihood/model
+``fit(ncores=...)`` controls the process pool for likelihood evaluations
+within a single fit. Pools use ``spawn`` on every platform, which adds worker
+startup overhead. For ``ncores > 1``, define likelihood/model
 functions at module scope in an importable Python file and guard the entry point
 with ``if __name__ == '__main__':``. Closures and lambdas are rejected with a
 pickleability error for both samplers. Bound priors carry the relevant instance's
@@ -89,7 +89,7 @@ Standalone priors
 ------------------
 
 ``fitter.logp(parameters)`` evaluates the uniform prior using that fitter's
-bounds. Standalone calls must now supply them explicitly::
+bounds. Standalone calls supply bounds explicitly::
 
     import numpy as np
     from plotastrodata.fitting_utils import logp
@@ -97,7 +97,6 @@ bounds. Standalone calls must now supply them explicitly::
     value = logp(np.array([0., 0.]), bounds=[[-1., 1.], [-2., 2.]])
 
 The result is a Python ``float``: ``0.0`` strictly inside all bounds and
-negative infinity otherwise, including exactly on a boundary. There is no
-implicit "last constructed fitter" prior. Constructor bounds and percentile
-lists are copied so later changes to the supplied containers do not affect
-another fitter.
+negative infinity otherwise, including exactly on a boundary.
+Constructor bounds and percentile lists are copied so later changes to the
+supplied containers do not affect another fitter.
