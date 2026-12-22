@@ -3,7 +3,7 @@ Independent MCMC fits
 
 ``EmceeCorner`` keeps parameter bounds, progress settings and MCMC random state
 independent between instances. You can fit separate instances concurrently on
-Python 3.12 and newer when your likelihood/model callbacks are thread-safe.
+the supported Python versions when your likelihood/model callbacks are thread-safe.
 Do not call methods concurrently on the same instance, mutate shared callback
 data during sampling, or plot from worker threads.
 
@@ -26,6 +26,10 @@ are rejected.
 NumPy's global random stream. Use ``fit(seed=...)`` instead. The convenience
 functions ``gaussfit1d`` and ``gaussfit2d`` also accept ``seed`` through their
 forwarded fit options; it controls each of their two sampling passes.
+
+``samples`` and ``lnp`` contain post-burn-in values at the cold temperature.
+The percentile summaries use those samples. ``popt`` is the point with the
+highest cold-chain log probability across all steps, including burn-in.
 
 Independent streams do not make user callbacks deterministic: callbacks that
 use shared randomness or mutable state must manage that state themselves.
@@ -87,6 +91,7 @@ Standalone priors
 ``fitter.logp(parameters)`` evaluates the uniform prior using that fitter's
 bounds. Standalone calls must now supply them explicitly::
 
+    import numpy as np
     from plotastrodata.fitting_utils import logp
 
     value = logp(np.array([0., 0.]), bounds=[[-1., 1.], [-2., 2.]])

@@ -839,14 +839,27 @@ class AstroData():
              includepix: list[float] | tuple[float, float] | np.ndarray = [],
              excludepix: list[float] | tuple[float, float] | np.ndarray = []
              ) -> None:
-        """Mask self.data using a 2D or 3D array of dataformask.
+        """Mask data in place using inclusive include and strict exclude ranges.
+
+        Include endpoints survive; exclude endpoints survive. With both ranges,
+        pixels outside the include range or strictly inside the exclude range
+        become NaN. A lower-dimensional mask must broadcast to the data shape;
+        an equal-dimensional mask must match it. NaN mask values do not satisfy
+        either removal comparison. Existing data NaNs remain NaN.
+
+        Floating/complex arrays retain their dtypes, including extended
+        precision, and are modified in place. With either range specified,
+        Boolean/integer data are replaced by a floating array to represent NaN.
+        Without ranges, data and dtype are unchanged. A mask that does not
+        share storage with data is not modified. Shared storage follows the
+        same in-place changes; no copy of floating data is made automatically.
 
         Args:
             dataformask (np.ndarray, optional): 2D or 3D array is used
                 for specifying the mask.
-            includepix (list, optional): Data in this range survives.
+            includepix (list, tuple or np.ndarray, optional): Inclusive range.
                 Defaults to [].
-            excludepix (list, optional): Data in this range is masked.
+            excludepix (list, tuple or np.ndarray, optional): Open range to mask.
                 Defaults to [].
         """
         if dataformask is None:

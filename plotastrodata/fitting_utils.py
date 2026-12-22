@@ -141,15 +141,17 @@ class EmceeCorner():
     bounded-parameter fitting. The likelihood can be supplied directly
     through ``logl``, or it can be constructed from ``model``,
     ``xdata``, ``ydata``, and ``sigma``. Parameters are sampled with a
-    uniform prior inside ``bounds`` and zero prior probability outside
-    them.
+    uniform prior strictly inside ``bounds`` and zero prior probability
+    outside or exactly on the boundaries.
 
     After calling :meth:`fit`, the main results are stored as
-    attributes:``samples`` for the post-burn-in chain, ``popt`` for the
+    attributes: ``samples`` for the post-burn-in chain, ``popt`` for the
     maximum-likelihood parameter set, and ``plow``, ``pmid``, and
     ``phigh`` for posterior percentiles. ``samples`` has the shape
     ``(steps, walkers, dimensions)``. The samples can be visualized with
-    :meth:`plotcorner` and :meth:`plotchain`.
+    :meth:`plotcorner` and :meth:`plotchain`. Percentiles use post-burn-in
+    cold-chain samples; popt maximizes cold-chain log probability across all
+    steps, including burn-in.
 
     Separate instances own their bounds, progress settings and MCMC random
     state and may be fitted concurrently when user callbacks are thread-safe.

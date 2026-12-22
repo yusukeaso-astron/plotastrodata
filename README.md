@@ -158,6 +158,18 @@ See [Conventions and usage notes](docs/conventions.rst) for data formats, coordi
  
 "plotastrodata" is under [GNU General Public License Version 3](https://www.gnu.org/licenses/gpl-3.0.html).
 
+## Reproducible fitting
+
+Use `EmceeCorner.fit(seed=42)` for reproducible MCMC sampling within the same
+software environment. Each fitter owns its bounds and random state;
+`np.random.seed()` does not control these fits. Standalone `logp(parameters,
+bounds)` requires explicit bounds, while `fitter.logp(parameters)` uses that
+instance's bounds. Bounds are strict: points exactly on a boundary have zero
+prior probability. See [independent fitting and sampling guidance](docs/fitting.rst).
+
+Heavy dependencies are loaded when their functionality is used, so first-use
+latency can include imports. This does not require Python 3.15 native lazy imports.
+
 ## Testing
 
 CI runs `test_plotastrodata.py` on Python 3.11, 3.12, 3.13, 3.14, and 3.15.

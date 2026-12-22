@@ -2,7 +2,7 @@ User Manual (PDF)
 =================
 
 For current runtime types, coordinate conventions, and usage restrictions,
-see :doc:`conventions` and the :doc:`plotastrodata` API reference.
+see :doc:`conventions`, :doc:`fitting`, and the :doc:`plotastrodata` API reference.
 The conventions page covers integer counts, finite real scalars,
 zero-dimensional arrays, required slice lengths, and uniform-grid rules.
 

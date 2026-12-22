@@ -8,6 +8,8 @@ Welcome to plotastrodata's documentation!
 
 plotastrodata is a tool for astronomers to create figures from FITS files and perform fundamental data analyses with ease.
 
+Python 3.11 and newer are supported.
+
 Installation
 ------------
 
