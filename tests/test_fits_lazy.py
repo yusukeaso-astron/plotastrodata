@@ -1,5 +1,7 @@
 """Independent and order-invariant FITS header, image and beam reads."""
+import gc
 from itertools import permutations
+import weakref
 
 import numpy as np
 import pytest
@@ -64,12 +66,74 @@ def test_beam_without_image(with_beams, monkeypatch):
     np.testing.assert_allclose(fd.get_beam(), [9., 3., 20.])
 
 
+@pytest.fixture
+def opened_files(monkeypatch):
+    handles = []
+    original_open = fits.open
+
+    def track_open(*args, **kwargs):
+        hdus = original_open(*args, **kwargs)
+        handles.append(hdus.fileinfo(0)['file'])
+        return hdus
+
+    monkeypatch.setattr(fits, 'open', track_open)
+    return handles
+
+
 @pytest.mark.parametrize('order', list(permutations(('header', 'data', 'beam'))))
 @pytest.mark.parametrize('table', [True, False])
 def test_getter_order(order, table, request):
-    fd = FitsData(request.getfixturevalue('with_beams' if table else 'image'))
-    values = {key: getattr(fd, 'get_' + key)() for key in order}
-    assert values['header'] is fd.hdu.header
+    path = request.getfixturevalue('with_beams' if table else 'image')
+    opened_files = request.getfixturevalue('opened_files')
+    fd = FitsData(path)
+    with fd as reader:
+        assert reader is fd
+        assert not opened_files
+        values = {key: getattr(fd, 'get_' + key)() for key in order}
+        assert values['header'] is fd.hdu.header
+        assert len(opened_files) == 1
+        assert not opened_files[0].closed
+    assert opened_files[0].closed
     np.testing.assert_array_equal(values['data'], np.arange(6).reshape(2, 3))
     expected = [3., 1., 20.] if table else [5., 4., 45.]
     np.testing.assert_allclose(values['beam'], expected)
+
+
+def test_close_and_reopen(image, opened_files):
+    fd = FitsData(image)
+    fd.close()
+    with fd:
+        pass
+    assert not opened_files
+    header = fd.get_header()
+    header['BUNIT'] = 'Jy'
+    data = fd.get_data()
+    fd.close()
+    fd.close()
+    assert opened_files[0].closed
+    assert fd.get_header() is header
+    assert len(opened_files) == 1
+    with fd:
+        np.testing.assert_array_equal(fd.get_data(), data)
+        assert fd.hdu.header is header
+    assert len(opened_files) == 2
+    assert opened_files[1].closed
+
+
+def test_exception_closes_file(image, opened_files):
+    with pytest.raises(RuntimeError, match='during read'):
+        with FitsData(image) as fd:
+            fd.get_header()
+            raise RuntimeError('during read')
+    assert opened_files[0].closed
+
+
+def test_plain_instance_cleanup(image, opened_files):
+    fd = FitsData(image)
+    pixels = fd.get_data()
+    ref = weakref.ref(fd)
+    del fd
+    gc.collect()
+    assert ref() is None
+    assert opened_files[0].closed
+    np.testing.assert_array_equal(pixels, np.arange(6).reshape(2, 3))

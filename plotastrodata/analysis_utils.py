@@ -1422,7 +1422,8 @@ class AstroFrame():
         if self.fitsimage is not None and self.center is None:
             from plotastrodata.fits_utils import FitsData
 
-            self.center = FitsData(self.fitsimage).get_center()
+            with FitsData(self.fitsimage) as fd:
+                self.center = fd.get_center()
 
     def pos2xy(self, poslist: Position | list[Position]
                | tuple[Position, ...]) -> np.ndarray:
@@ -1482,21 +1483,21 @@ class AstroFrame():
 
         from plotastrodata.fits_utils import FitsData
 
-        fd = FitsData(d.fitsimage[i])
-        if d.fitsheader[i] is None:
-            d.fitsheader[i] = fd.get_header()
-        if d.center[i] is None and not self.pv:
-            d.center[i] = fd.get_center()
-        if d.restfreq[i] is None:
-            d.restfreq[i] = self._get_restfreq(d.fitsheader[i])
-        d.data[i] = fd.get_data()
-        grid = fd.get_grid(center=d.center[i], dist=self.dist,
-                           restfreq=d.restfreq[i], vsys=self.vsys,
-                           pv=self.pv)
-        if fd.wcsrot:
-            d.center[i] = fd.get_center()
-        d.beam[i] = fd.get_beam(dist=self.dist)
-        d.bunit[i] = fd.get_header('BUNIT')
+        with FitsData(d.fitsimage[i]) as fd:
+            if d.fitsheader[i] is None:
+                d.fitsheader[i] = fd.get_header()
+            if d.center[i] is None and not self.pv:
+                d.center[i] = fd.get_center()
+            if d.restfreq[i] is None:
+                d.restfreq[i] = self._get_restfreq(d.fitsheader[i])
+            d.data[i] = fd.get_data()
+            grid = fd.get_grid(center=d.center[i], dist=self.dist,
+                               restfreq=d.restfreq[i], vsys=self.vsys,
+                               pv=self.pv)
+            if fd.wcsrot:
+                d.center[i] = fd.get_center()
+            d.beam[i] = fd.get_beam(dist=self.dist)
+            d.bunit[i] = fd.get_header('BUNIT')
         return list(grid)
 
     def _shift_center(self, grid: _Grid, corg: str | None) -> str | None:
@@ -1589,20 +1590,22 @@ class AstroFrame():
         self._set_skips(xskip, yskip)
         from plotastrodata.fits_utils import FitsData
 
-        fd = FitsData(self.fitsimage)
-        header = fd.get_header()
-        shape = tuple(header[f'NAXIS{i}'] for i in range(header['NAXIS'], 0, -1))
-        if not shape:
-            raise ValueError(f'Primary HDU in {self.fitsimage!s} contains no data.')
-        if restfreq is None:
-            restfreq = self._get_restfreq(header)
-        center = self.center
-        if center is None and not self.pv:
-            center = fd.get_center()
-        grid = list(fd._grid_coordinates(center, self.dist, restfreq,
-                                         self.vsys, self.pv))
-        self._validate_data_grid(shape, grid, 0)
-        self._shift_center(grid, fd.get_center() if fd.wcsrot else center)
+        with FitsData(self.fitsimage) as fd:
+            header = fd.get_header()
+            shape = tuple(header[f'NAXIS{i}']
+                          for i in range(header['NAXIS'], 0, -1))
+            if not shape:
+                raise ValueError(f'Primary HDU in {self.fitsimage!s}'
+                                 ' contains no data.')
+            if restfreq is None:
+                restfreq = self._get_restfreq(header)
+            center = self.center
+            if center is None and not self.pv:
+                center = fd.get_center()
+            grid = list(fd._grid_coordinates(center, self.dist, restfreq,
+                                             self.vsys, self.pv))
+            self._validate_data_grid(shape, grid, 0)
+            self._shift_center(grid, fd.get_center() if fd.wcsrot else center)
         _, x, y, v = self._process_grid(grid)
         if self.quadrants is not None:
             if sum(n != 1 for n in shape) != 2:

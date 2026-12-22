@@ -1,4 +1,5 @@
 import numbers
+import weakref
 from typing import Any, Callable
 
 import numpy as np
@@ -117,26 +118,55 @@ class FitsData:
     check for a BEAMS table without loading image pixels. Data requests
     load the primary image without reading a beam table.
 
+    The first read opens one shared HDUList. Use ``with FitsData(path) as fd:``
+    or call ``close()`` for prompt cleanup. Otherwise the HDUList is closed
+    when this instance is garbage collected.
+
     Args:
         fitsimage (str or os.PathLike): Input FITS file name.
     """
     def __init__(self, fitsimage: PathInput) -> None:
         self.fitsimage = fitsimage
         self._beam_checked = False
+        self._hdul: fits.HDUList | None = None
+
+    def _get_hdul(self) -> fits.HDUList:
+        if self._hdul is None:
+            hdul = fits.open(self.fitsimage, lazy_load_hdus=True)
+            # The callback must not retain this FitsData instance.
+            self._finalizer = weakref.finalize(self, hdul.close)
+            self._hdul = hdul
+        return self._hdul
+
+    def close(self) -> None:
+        """Close the file and release cached HDUs and image pixels.
+
+        Repeated calls are safe. Previously returned arrays remain usable
+        and may keep a memory mapping alive until they are released.
+        Metadata stays cached. A later file access reopens the file.
+        """
+        if self._hdul is not None:
+            self._hdul = None
+            self.__dict__.pop('hdu', None)
+            self.__dict__.pop('data', None)
+            self._finalizer()
+
+    def __enter__(self) -> 'FitsData':
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
 
     def gen_hdu(self) -> None:
-        """Open the primary HDU without reading pixels or beam extensions."""
-        self.hdu = fits.open(self.fitsimage, lazy_load_hdus=True)[0]
-        if hasattr(self, 'header'):
-            # Keep edits made through get_header(), including WCS recentering.
+        """Access the primary HDU without reading pixels or beam extensions."""
+        self.hdu = self._get_hdul()[0]
+        if hasattr(self, 'header') and self.hdu.header is not self.header:
+            # Preserve header edits when reopening after close().
             self.hdu.header = self.header
 
     def gen_header(self) -> None:
         """Cache the primary header without reading pixels or beam tables."""
-        if hasattr(self, 'hdu'):
-            self.header = self.hdu.header
-        else:
-            self.header = fits.getheader(self.fitsimage, 0)
+        self.header = self._get_hdul()[0].header
 
     def get_header(self, key: str | None = None) -> Any:
         """Output the entire header or a value when a key is given.
@@ -160,17 +190,16 @@ class FitsData:
 
     def _read_beam_table(self) -> None:
         """Cache the beam nearest the median area, or use the primary header."""
-        with fits.open(self.fitsimage) as hdus:
-            if not hasattr(self, 'header'):
-                self.header = (self.hdu.header if hasattr(self, 'hdu')
-                               else hdus[0].header)
-            if 'BEAMS' in hdus:
-                print('Beam table found in HDU list. Use median beam.')
-                b = hdus['BEAMS'].data
-                area = b['BMAJ'] * b['BMIN']  # arcsec^2?
-                i = np.nanargmin(np.abs(area - np.nanmedian(area)))
-                self.hdubeam = tuple(_normalize_float(b[k][i])
-                                     for k in ('BMAJ', 'BMIN', 'BPA'))
+        hdus = self._get_hdul()
+        if not hasattr(self, 'header'):
+            self.header = hdus[0].header
+        if 'BEAMS' in hdus:
+            print('Beam table found in HDU list. Use median beam.')
+            b = hdus['BEAMS'].data
+            area = b['BMAJ'] * b['BMIN']
+            i = np.nanargmin(np.abs(area - np.nanmedian(area)))
+            self.hdubeam = tuple(_normalize_float(b[k][i])
+                                 for k in ('BMAJ', 'BMIN', 'BPA'))
         self._beam_checked = True
 
     def gen_beam(self, dist: float = 1.) -> None:
@@ -568,16 +597,16 @@ def fits2data(fitsimage: PathInput,
     Returns:
         tuple: (data, (x, y, v), (bmaj, bmin, bpa), bunit, rms)
     """
-    fd = FitsData(fitsimage)
-    fd.gen_data(Tb=Tb, log=log, drop=True, restfreq=restfreq)
-    rms = None
-    if sigma is not None:
-        rms = estimate_rms(fd.data, sigma)
-    fd.gen_grid(center=center, dist=dist, restfreq=restfreq, vsys=vsys, pv=pv)
-    fd.trim(pv=pv, **kwargs)
-    beam = fd.get_beam(dist=dist)
-    bunit = fd.get_header('BUNIT')
-    return fd.data, (fd.x, fd.y, fd.v), beam, bunit, rms
+    with FitsData(fitsimage) as fd:
+        fd.gen_data(Tb=Tb, log=log, drop=True, restfreq=restfreq)
+        rms = None
+        if sigma is not None:
+            rms = estimate_rms(fd.data, sigma)
+        fd.gen_grid(center=center, dist=dist, restfreq=restfreq, vsys=vsys, pv=pv)
+        fd.trim(pv=pv, **kwargs)
+        beam = fd.get_beam(dist=dist)
+        bunit = fd.get_header('BUNIT')
+        return fd.data, (fd.x, fd.y, fd.v), beam, bunit, rms
 
 
 def data2fits(d: np.ndarray, h: dict[str, Any] | fits.Header = {},
@@ -596,7 +625,11 @@ def data2fits(d: np.ndarray, h: dict[str, Any] | fits.Header = {},
     """
     from astropy import wcs
 
-    _h = {} if templatefits is None else FitsData(templatefits).get_header()
+    if templatefits is None:
+        _h = {}
+    else:
+        with FitsData(templatefits) as fd:
+            _h = fd.get_header()
     _h.update(h)
     naxis = np.ndim(d)
     w = wcs.WCS(naxis=naxis)

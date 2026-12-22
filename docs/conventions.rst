@@ -255,6 +255,21 @@ sizes override explicit ``bmaj``/``bmin``; otherwise available pixel-size
 metadata supplies a fallback beam area. This beam precedence is independent
 of the frequency precedence.
 
+Each ``FitsData`` instance opens one HDU list on its first read and shares it
+across getters. Use a context manager to close the file even if a read fails::
+
+    from plotastrodata.fits_utils import FitsData
+
+    with FitsData("cube.fits") as fd:
+        header = fd.get_header()
+        data = fd.get_data()
+        beam = fd.get_beam()
+
+You can also call ``fd.close()`` explicitly. Otherwise, garbage collection
+closes the file. Closing releases the cached image and retains metadata.
+The next request that needs the file reopens it. Arrays you already hold
+remain usable and may keep a memory mapping alive until released.
+
 ``FitsData.get_header()`` and ``get_center()`` read only the primary header.
 ``get_data()`` loads the image without accessing the beam table.
 The first ``get_beam()`` call checks for a ``BEAMS`` extension without loading
@@ -266,10 +281,11 @@ beam request, call ``gen_beam(dist=...)``.
 ``FitsData.get_data`` returns cached data. Its arguments are used only if data
 have not yet been generated. Call ``gen_data`` to change conversion options::
 
-    fd.gen_data(Tb=True)
-    temperature = fd.get_data()
-    fd.gen_data(Tb=False)
-    original_units = fd.get_data()
+    with FitsData("image.fits") as fd:
+        fd.gen_data(Tb=True)
+        temperature = fd.get_data()
+        fd.gen_data(Tb=False)
+        original_units = fd.get_data()
 
 Temperature and logarithmic conversions leave the source HDU array unchanged.
 Repeated temperature conversion starts from that source and does not compound
