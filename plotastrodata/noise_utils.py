@@ -6,6 +6,12 @@ from typing import Any
 
 import numpy as np
 
+from plotastrodata._noise_helpers import (
+    _estimate_ranges,
+    _get_minarea_margin,
+    _get_valid_radius,
+    _validate_range_inputs,
+)
 from plotastrodata._type_utils import (
     BeamInput,
     FloatInput,
@@ -19,13 +25,7 @@ from plotastrodata._validation_utils import (
     _require_integer,
     _require_positive_real_scalar,
 )
-from plotastrodata.other_utils import (
-    _estimate_ranges,
-    _get_minarea_margin,
-    _get_valid_radius,
-    _validate_range_inputs,
-    close_figure,
-)
+from plotastrodata.other_utils import close_figure
 
 
 class NoiseEstimationError(ValueError):
