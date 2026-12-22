@@ -1,11 +1,19 @@
 import numbers
 import warnings
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
-from scipy.special import erf, ndtri
 
+from plotastrodata._noise_helpers import (
+    _uniform_bin_width,
+    _median_scale,
+    _multiply_pb,
+    _estimate_ranges,
+    _get_minarea_margin,
+    _get_valid_radius,
+    _validate_range_inputs,
+)
 from plotastrodata._type_utils import (
     BeamInput,
     FloatInput,
@@ -15,45 +23,14 @@ from plotastrodata._type_utils import (
     _normalize_float,
 )
 from plotastrodata._validation_utils import (
-    _is_uniform_spacing,
+    _require_integer,
     _require_positive_real_scalar,
-    _require_integer
 )
-from plotastrodata.fitting_utils import EmceeCorner
-from plotastrodata.other_utils import (
-    _estimate_ranges,
-    _get_minarea_margin,
-    _get_valid_radius,
-    _validate_range_inputs,
-    close_figure
-)
+from plotastrodata.other_utils import close_figure
 
 
 class NoiseEstimationError(ValueError):
     """Automatic histogram noise estimation failed during range selection."""
-
-
-def _uniform_bin_width(edges: np.ndarray) -> FloatScalar:
-    """Validate increasing edges using their mean width (rtol=1e-5, atol=0).
-
-    Report malformed edges, invalid intervals, and unequal widths separately.
-    Finite edges alone do not guarantee finite subtraction results.
-    """
-    if (edges.ndim != 1 or len(edges) < 2
-            or not np.all(np.isfinite(edges))):
-        raise ValueError('Histogram edges must be a 1D array'
-                         ' with at least two finite values.')
-    widths = np.diff(edges)
-    if not np.all(np.isfinite(widths)) or np.any(widths <= 0):
-        raise ValueError('Histogram bin widths must be finite and positive;'
-                         ' edges must be strictly increasing.')
-    width = np.mean(widths)
-    if not _is_uniform_spacing(widths, width):
-        raise ValueError('Only equal-width bins are supported;'
-                         ' use an integer bin count, bins="auto",'
-                         ' or equally spaced edges'
-                         ' (for example np.linspace).')
-    return _normalize_float(width)
 
 
 def normalize(range: tuple[float, float] = (-3.5, 3.5),
@@ -155,6 +132,8 @@ def gauss_pbcor(x: FloatInput | np.ndarray,
         arrays, produce arrays with the computed dtype. The analytic x=0
         limit follows the same scalar/array output rule.
     """
+    from scipy.special import erf
+
     x1 = (x - m) / np.sqrt(2) / s
     x0 = (x * 2**(-R**2) - m) / np.sqrt(2) / s
     p = erf(x1) - erf(x0)
@@ -208,24 +187,6 @@ def select_noise(data: np.ndarray, sigma: str) -> np.ndarray:
         for _ in range(5):
             n = n[np.abs(n - np.mean(n)) < 3.5 * np.std(n)]
     return n.ravel()
-
-
-# The central 50% of a Gaussian leaves 25% in each tail, so its upper
-# boundary is at the 75th percentile.
-_GAUSSIAN_MEDIAN_SQUARE = float(ndtri(0.75)**2)
-
-
-def _median_scale(data: np.ndarray, center: FloatScalar = 0.0) -> FloatInput:
-    """Evaluate sqrt(median((data - center)**2) / C) without squaring."""
-    deviations = np.abs(np.subtract(data, center,
-                                    dtype=np.result_type(data, np.float64)))
-    lo, hi = (data.size - 1) // 2, data.size // 2
-    deviations.partition((lo, hi))
-    if lo == hi:
-        return deviations[hi] / np.sqrt(_GAUSSIAN_MEDIAN_SQUARE)
-    # Average the middle squares, avoiding overflow and underflow.
-    return (np.hypot(deviations[lo], deviations[hi])
-            / np.sqrt(2 * _GAUSSIAN_MEDIAN_SQUARE))
 
 
 class Noise:
@@ -341,8 +302,8 @@ class Noise:
         plotastrodata.fitting_utils.EmceeCorner.
 
         Supports unweighted histograms with integer bin counts, automatic
-        selectors, or explicit equally spaced edges. The likelihood uses raw counts
-        and midpoint densities integrated with a shared bin width.
+        selectors, or explicit equally spaced edges. The likelihood uses raw
+        counts and midpoint densities integrated with a shared bin width.
         mean and std are Python floats except for extended-precision results.
         Warns when the fitted width is within 1% of its lower bound;
         emission or outliers may have inflated the initialization scale.
@@ -352,6 +313,8 @@ class Noise:
             ``nburnin=0``. User-supplied keyword arguments override
             these values.
         """
+        from plotastrodata.fitting_utils import EmceeCorner
+
         _kw = {'nwalkersperdim': 4, 'nsteps': 200, 'nburnin': 0}
         _kw.update(kwargs)
         if not hasattr(self, 'hist'):
@@ -398,6 +361,8 @@ class Noise:
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
+        import matplotlib.pyplot as plt
+
         if not hasattr(self, 'model'):
             self.fit_histogram()
             print('Noise.fit_histogram() was done with default arguments.')
@@ -457,57 +422,6 @@ def estimate_rms(data: np.ndarray,
     if np.abs(ave) > 0.2 * noise:
         warnings.warn('|mean| > 0.2sigma.', UserWarning)
     return _normalize_float(noise)
-
-
-def _multiply_pb(data: np.ndarray, x: np.ndarray, y: np.ndarray,
-                 R: RealScalar, r_out: RealScalar) -> np.ndarray:
-    """Multiply an image or cube by an approximate Gaussian primary beam.
-
-    Args:
-        data: Numeric array with shape (ny, nx) or (nchan, ny, nx).
-        x: Finite real 1D x offsets from the assumed PB center, length nx.
-        y: Finite real 1D y offsets from the assumed PB center, length ny.
-        R: Positive dimensionless outer radius r_out / r_p from gauss_pbcor
-            (Noise.popt[2]), where r_p is the primary-beam HWHM.
-        r_out: Positive outer radius of the footprint used for the noise fit,
-            in the same spatial units as x and y. It is supplied explicitly,
-            not inferred from the array shape or the plotting crop.
-
-    Returns:
-        np.ndarray: New array of the same shape, multiplied by
-        B(x, y) = 2**(-R**2 * ((x/r_out)**2 + (y/r_out)**2)).
-        One spatial pattern is broadcast across all channels. Inputs are
-        not modified and nonfinite data pixels are not filled or removed.
-        NumPy determines the arithmetic dtype; integer data can become
-        floating point, and extended precision is retained without casting.
-
-    Raises:
-        TypeError: data is not a NumPy array.
-        ValueError: Shapes, coordinate values, or PB parameters are unsuitable.
-
-    Notes:
-        Applying this to PB-corrected data approximately restores the
-        pre-correction intensities. The assumed circular beam and center
-        are intended for range estimation, not calibrated PB reconstruction.
-    """
-    if not isinstance(data, np.ndarray):
-        raise TypeError('data must be a NumPy array.')
-    if (data.ndim not in (2, 3) or 0 in data.shape
-            or not np.issubdtype(data.dtype, np.number)):
-        raise ValueError('data must be a nonempty numeric 2D or 3D array.')
-    x, y = np.asarray(x), np.asarray(y)
-    for coordinate, length, name in ((x, data.shape[-1], 'x'),
-                                     (y, data.shape[-2], 'y')):
-        if (coordinate.ndim != 1 or len(coordinate) != length
-                or coordinate.dtype.kind not in 'iuf'
-                or not np.all(np.isfinite(coordinate))):
-            raise ValueError(f'{name} must be a finite real 1D coordinate array'
-                             ' matching the spatial data axis.')
-    _require_positive_real_scalar(R, 'R')
-    _require_positive_real_scalar(r_out, 'r_out')
-    radius_squared = (x[None, :] / r_out)**2 + (y[:, None] / r_out)**2
-    pattern = np.exp2(-R**2 * radius_squared)
-    return data * pattern
 
 
 def estimate_ranges(data: np.ndarray, x: np.ndarray, y: np.ndarray,

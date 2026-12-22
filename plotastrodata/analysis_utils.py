@@ -3,17 +3,13 @@ import re
 import warnings
 from dataclasses import dataclass, field
 from functools import wraps
-from typing import (Any, Callable, Literal,
-                    ParamSpec, TypedDict, TypeVar)
+from typing import Any, Callable, Literal, ParamSpec, TypedDict, TypeVar
 
 import numpy as np
-from astropy.io.fits import Header
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass as pydantic_dataclass
-from scipy.interpolate import RegularGridInterpolator as RGI
-from scipy.signal import convolve
 
-from plotastrodata import const_utils as cu
+from plotastrodata import _lazy_types as _types
 from plotastrodata._type_utils import (
     BeamInput,
     FloatInput,
@@ -23,10 +19,10 @@ from plotastrodata._type_utils import (
     PathInput,
     Position,
     RealScalar,
-    ValidatedFloat,
     _internal_field,
     _normalize_float,
 )
+from plotastrodata._validated_types import ValidatedFloat
 from plotastrodata._validation_utils import (
     _is_finite_real_scalar,
     _is_positive_real_scalar,
@@ -35,16 +31,10 @@ from plotastrodata._validation_utils import (
     _require_integer,
     _require_positive_real_scalar,
 )
-from plotastrodata.coord_utils import _getframe, coord2xy, rel2abs, xy2coord
-from plotastrodata.fits_utils import FitsData, Jy2K, data2fits
-from plotastrodata.fitting_utils import (
-    EmceeCorner, gaussfit1d, gaussfit2d, gaussian2d, gaussian_deconvolve
-)
 from plotastrodata.matrix_utils import Mfac, Mrot, dot2d
 from plotastrodata.noise_utils import estimate_ranges, estimate_rms
-from plotastrodata.other_utils import (
-    RGIxy, RGIxyv, nearest_index, to4dim, trim
-)
+from plotastrodata.grid_utils import nearest_index, trim
+from plotastrodata.other_utils import RGIxy, RGIxyv, to4dim
 
 
 def _validate_moment_cube(data: np.ndarray, v: np.ndarray,
@@ -162,6 +152,8 @@ def quadrantmean(data: np.ndarray, x: np.ndarray, y: np.ndarray,
     xnew = np.linspace(-nx, nx, 2 * nx + 1) * dx
     ynew = np.linspace(-ny, ny, 2 * ny + 1) * dy
     s = 1 if quadrants == '13' else -1
+    from scipy.interpolate import RegularGridInterpolator as RGI
+
     f = RGI((y, s * x), data, bounds_error=False, fill_value=np.nan)
     datanew = f(np.meshgrid(ynew, xnew, indexing='ij'))
     datanew = (datanew + datanew[::-1, ::-1]) / 2.
@@ -316,7 +308,7 @@ class AstroData():
     fitsimage_org: _PerDataset[PathInput | None] = _internal_field()
     sigma_org: _PerDataset[_NoiseSpec] = _internal_field()
     beam_org: _PerDataset[BeamInput | None] = _internal_field()
-    fitsheader: _PerDataset[Header | dict[str, Any] | None] = _internal_field()
+    fitsheader: '_PerDataset[_types.Header | dict[str, Any] | None]' = _internal_field()
 
     def __post_init__(self) -> None:
         fits_values = (self.fitsimage if isinstance(self.fitsimage, list)
@@ -463,6 +455,11 @@ class AstroData():
                 directions at each channel. Defaults to True.
             includev (bool, optional): Centering in the v direction at
                 each position. Defaults to False.
+
+        With velocity-only centering, spectra are interpolated independently
+        in spatial chunks to limit temporary memory. Floating and complex
+        data retain their dtype, including extended precision; integer data
+        produce floating-point output. Out-of-range samples are NaN.
         """
         if includexy:
             xnew = self.x - self.x[nearest_index(self.x)]
@@ -480,15 +477,27 @@ class AstroData():
                               **kwargs)
             self.y, self.x = ynew, xnew
         elif includev:
+            from scipy.interpolate import RegularGridInterpolator as RGI
+
             nx, ny, nv = len(self.x), len(self.y), len(self.v)
             dtype = (self.data.dtype if self.data.dtype.kind in "fc"
                      else np.dtype(float))
             a = np.empty((ny, nx, nv), dtype=dtype)
-            for i in range(ny):
-                for j in range(nx):
-                    f = RGI((self.v,), self.data[:, i, j], method='linear',
+            # Budget approximately 8 MiB for interpolation temporaries,
+            # allowing eight widened arrays per spatial batch. The input and
+            # output cubes are separate from this budget; at least one full
+            # spectrum is required. Tile both axes, including very wide images,
+            # without flattening (and potentially copying) a strided cube.
+            itemsize = max(self.data.dtype.itemsize, np.dtype(float).itemsize)
+            pixels = max(1, (8 * 1024**2) // (max(1, nv) * itemsize * 8))
+            xstep = min(max(1, nx), pixels)
+            ystep = max(1, pixels // xstep)
+            for i in range(0, ny, ystep):
+                for j in range(0, nx, xstep):
+                    ys, xs = slice(i, i + ystep), slice(j, j + xstep)
+                    f = RGI((self.v,), self.data[:, ys, xs], method='linear',
                             bounds_error=False, fill_value=np.nan)
-                    a[i, j] = f(vnew)
+                    a[ys, xs] = np.moveaxis(f(vnew), 0, -1)
             self.data = np.moveaxis(a, -1, 0)
             self.v = vnew
         else:
@@ -507,6 +516,9 @@ class AstroData():
                              ' with major >= minor > 0.')
         if bmaj == bmin:
             return
+
+        from scipy.signal import convolve
+
         self.rotate(-bpa)
         nx = len(self.x) if len(self.x) % 2 == 1 else len(self.x) - 1
         ny = len(self.y) if len(self.y) % 2 == 1 else len(self.y) - 1
@@ -622,6 +634,8 @@ class AstroData():
             best 2D model array (model), and the residual from the model
             (residual).
         """
+        from plotastrodata.fitting_utils import EmceeCorner
+
         d = self._fit_image(chan)
         if not _is_positive_real_scalar(self.sigma):
             raise ValueError('fit2d requires finite, positive scalar sigma.')
@@ -719,6 +733,8 @@ class AstroData():
         if any(v is None for v in self.beam):
             return {'deconvolved': None,
                     'deconvolution_status': 'missing_beam'}
+        from plotastrodata.fitting_utils import gaussian_deconvolve
+
         try:
             intrinsic = gaussian_deconvolve(shape, self.beam)
         except ValueError:
@@ -763,6 +779,8 @@ class AstroData():
             beam is used directly after swapxy; display flips need no angle
             correction. Invalid complete beam metadata raises ValueError.
         """
+        from plotastrodata.fitting_utils import gaussfit2d, gaussian2d
+
         self._validate_deconvolution_beam()
         z = self._fit_image(chan)
         if z.shape != (len(self.y), len(self.x)):
@@ -783,6 +801,8 @@ class AstroData():
         model = gaussian2d(np.meshgrid(self.x, self.y), *popt)
         residual = z - model
         if self.center is not None:
+            from plotastrodata.coord_utils import xy2coord
+
             newcenter = xy2coord(popt[1:3] / self.dist / 3600,
                                  coordorg=self.center)
         else:
@@ -812,14 +832,27 @@ class AstroData():
              includepix: list[float] | tuple[float, float] | np.ndarray = [],
              excludepix: list[float] | tuple[float, float] | np.ndarray = []
              ) -> None:
-        """Mask self.data using a 2D or 3D array of dataformask.
+        """Mask data in place using inclusive include and strict exclude ranges.
+
+        Include endpoints survive; exclude endpoints survive. With both ranges,
+        pixels outside the include range or strictly inside the exclude range
+        become NaN. A lower-dimensional mask must broadcast to the data shape;
+        an equal-dimensional mask must match it. NaN mask values do not satisfy
+        either removal comparison. Existing data NaNs remain NaN.
+
+        Floating/complex arrays retain their dtypes, including extended
+        precision, and are modified in place. With either range specified,
+        Boolean/integer data are replaced by a floating array to represent NaN.
+        Without ranges, data and dtype are unchanged. A mask that does not
+        share storage with data is not modified. Shared storage follows the
+        same in-place changes; no copy of floating data is made automatically.
 
         Args:
             dataformask (np.ndarray, optional): 2D or 3D array is used
                 for specifying the mask.
-            includepix (list, optional): Data in this range survives.
+            includepix (list, tuple or np.ndarray, optional): Inclusive range.
                 Defaults to [].
-            excludepix (list, optional): Data in this range is masked.
+            excludepix (list, tuple or np.ndarray, optional): Open range to mask.
                 Defaults to [].
         """
         if dataformask is None:
@@ -928,6 +961,8 @@ class AstroData():
         if not gaussfit:
             return {}
 
+        from plotastrodata.fitting_utils import gaussfit1d
+
         gfitres = {}
         nprof = len(prof)
         res = [None] * nprof
@@ -988,6 +1023,8 @@ class AstroData():
         data, xf, yf = filled2d(self.data, self.x, self.y, ninterp)
         x, y = np.meshgrid(xf, yf)
         if len(coords) > 0:
+            from plotastrodata.coord_utils import coord2xy
+
             xlist, ylist = coord2xy(coords, self.center) * 3600. * self.dist
         nprof = len(xlist)
         dtype = data.dtype if data.dtype.kind in 'fc' else np.dtype(float)
@@ -1012,9 +1049,9 @@ class AstroData():
                 Omega = np.pi * self.beam[0] * self.beam[1] / 4. / np.log(2.)
                 prof *= np.abs(self.dx * self.dy) / Omega
         elif flux:
-            print('profile(flux=True): Beam metadata are missing or incomplete; '
-                  'assuming Jy/pixel and summing pixels without beam-area '
-                  'conversion.')
+            print('profile(flux=True): Beam metadata are missing or incomplete;'
+                  ' assuming Jy/pixel and summing pixels'
+                  ' without beam-area conversion.')
         gfitres = self._gfit_profile(prof, gaussfit)
         return self.v, prof, gfitres
 
@@ -1082,7 +1119,7 @@ class AstroData():
              'bunit': self.bunit}
         return d
 
-    def _put_header(self, h: Header | dict[str, Any], t: Literal['x', 'y', 'v'],
+    def _put_header(self, h: '_types.Header | dict[str, Any]', t: Literal['x', 'y', 'v'],
                     crpix: IntegerScalar, crval: RealScalar,
                     cdelt: RealScalar | None = None) -> None:
         """Write axis values in the units already selected by the caller.
@@ -1117,6 +1154,8 @@ class AstroData():
                           ' The velocity axis is saved as is.',
                           UserWarning)
         else:
+            from plotastrodata import const_utils as cu
+
             cv = (1 - cv / cu.c_kms) * self.restfreq
             dv = -dv / cu.c_kms * self.restfreq
         return (_normalize_float(cv, force_float=True),
@@ -1130,6 +1169,8 @@ class AstroData():
         ci = nearest_index(self.x)
         celestial = self.center is not None and not self.pv
         if celestial:
+            from plotastrodata.coord_utils import _getframe, xy2coord
+
             cj = nearest_index(self.y)
             coord = xy2coord([self.x[ci] / self.dist / 3600,
                               self.y[cj] / self.dist / 3600], self.center)
@@ -1202,7 +1243,7 @@ class AstroData():
 
     @_need_multipixels
     def writetofits(self, fitsimage: PathInput = 'out.fits',
-                    header: Header | dict[str, Any] | None = None) -> None:
+                    header: '_types.Header | dict[str, Any] | None' = None) -> None:
         """Write a single image or cube, overwriting an existing file.
 
         Spatial axes use degrees, undoing any distance scaling applied by
@@ -1225,6 +1266,8 @@ class AstroData():
         _require_positive_real_scalar(self.dist, 'dist')
         h = self._build_fits_header()
         h.update(header or {})
+        from plotastrodata.fits_utils import data2fits
+
         data2fits(d=self.data, h=h, fitsimage=str(fitsimage))
 
 
@@ -1260,7 +1303,9 @@ _Grid = list[np.ndarray | None]
 
 def _validate_shared_grid(expected_grid: _Grid, actual_grid: _Grid,
                           dataset: int) -> None:
-    """Require matching processed grids, including missing axes (rtol=1e-7, atol=0)."""
+    """Require matching processed grids, including missing axes
+    (rtol=1e-7, atol=0).
+    """
     for name, expected, actual in zip(('x', 'y', 'v'),
                                       expected_grid, actual_grid):
         same = expected is None and actual is None
@@ -1399,6 +1444,8 @@ class AstroFrame():
             self.Xlim = [0, self.rmax]
             self.Ylim = [0, min(self.vmax, -self.vmin)]
         if self.fitsimage is not None and self.center is None:
+            from plotastrodata.fits_utils import FitsData
+
             self.center = FitsData(self.fitsimage).get_center()
 
     def pos2xy(self, poslist: Position | list[Position]
@@ -1424,6 +1471,8 @@ class AstroFrame():
             ValueError: If a numeric position is not a pair of real scalars,
                 or sky coordinates are supplied without a center.
         """
+        from plotastrodata.coord_utils import coord2xy, rel2abs
+
         poslist = _prepare_positions(poslist)
         if self.center is None and any(isinstance(p, str) for p in poslist):
             clsname = type(self).__name__
@@ -1441,7 +1490,7 @@ class AstroFrame():
                 x[i], y[i] = rel2abs(*p, self.Xlim, self.Ylim)
         return np.array([x, y])
 
-    def _get_restfreq(self, header: Header | dict[str, Any]
+    def _get_restfreq(self, header: '_types.Header | dict[str, Any]'
                       ) -> FloatScalar | None:
         """Extract rest frequency from FITS header."""
         if 'RESTFRQ' in header:
@@ -1456,6 +1505,8 @@ class AstroFrame():
         """Read FITS-derived values into d and return the FITS grid."""
         if d.fitsimage[i] is None:
             return grid
+
+        from plotastrodata.fits_utils import FitsData
 
         fd = FitsData(d.fitsimage[i])
         if d.fitsheader[i] is None:
@@ -1479,6 +1530,8 @@ class AstroFrame():
         cnew = self.center
         if self.pv or cnew is None or corg is None or corg == cnew:
             return grid
+
+        from plotastrodata.coord_utils import coord2xy
 
         cx, cy = coord2xy(corg, cnew) * 3600 * self.dist
         grid[0] = grid[0] + cx  # Don't use += cx.
@@ -1554,6 +1607,8 @@ class AstroFrame():
         if not d.Tb[i]:
             return
 
+        from plotastrodata.fits_utils import Jy2K
+
         header = {'RESTFREQ': d.restfreq[i]}
         if d.beam[i][0] is not None and d.beam[i][1] is not None:
             header['BMAJ'] = d.beam[i][0] / 3600 / self.dist
@@ -1627,9 +1682,10 @@ class AstroFrame():
         fields are normalized to per-dataset lists, FITS-derived values
         are filled, trimming and coordinate-frame changes are applied,
         and bookkeeping fields such as ``fitsimage``, ``fitsimage_org``,
-        ``Tb``, ``cfactor``, ``sigma``, and ``dist`` are updated. Multiple datasets
-        must have matching processed coordinate grids (rtol=1e-7, atol=0).
-        A mismatch raises ValueError; this operation mutates d in place.
+        ``Tb``, ``cfactor``, ``sigma``, and ``dist`` are updated.
+        Multiple datasets must have matching processed coordinate grids
+        (rtol=1e-7, atol=0). A mismatch raises ValueError;
+        this operation mutates d in place.
 
         swapxy exchanges the data's last two axes and x/y coordinates, and
         changes beam angles to 90 - bpa. AstroData does not remember or undo

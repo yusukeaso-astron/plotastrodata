@@ -18,7 +18,6 @@ from plotastrodata._validation_utils import (
     _require_positive_real_scalar,
 )
 
-
 if TYPE_CHECKING:
     from pypdf import PageObject, PdfWriter
     from pypdf.generic import IndirectObject, StreamObject
@@ -174,9 +173,8 @@ def concat_pngs(file_list: Sequence[PathInput], output_file: PathInput,
             grid. Missing grid entries default to 1.0. Unused final-row
             entries are validated but have no effect. Defaults to None,
             which uses 1.0 for every image.
-        background (tuple[int, int, int, int] | tuple[int, int, int] | str,
-            optional): Canvas color. Use (255, 255, 255, 0) for transparent
-            output. Defaults to 'white'.
+        background (tuple or str, optional): RGB or RGBA tuple or color name.
+            Use (255, 255, 255, 0) for transparent output. Defaults to 'white'.
         resample (Image.Resampling | int, optional): Resizing filter. Defaults
             to Image.Resampling.LANCZOS.
 
@@ -244,8 +242,12 @@ def _pdf_form(page: "PageObject", writer: "PdfWriter"
     Multiple streams and resource cloning still use pypdf's normal limits.
     """
     from pypdf.generic import (
-        ArrayObject, DictionaryObject, FloatObject,
-        NameObject, NumberObject, RectangleObject,
+        ArrayObject,
+        DictionaryObject,
+        FloatObject,
+        NameObject,
+        NumberObject,
+        RectangleObject,
     )
 
     box = page.cropbox
@@ -311,7 +313,10 @@ def _place_pdf_forms(writer: "PdfWriter", forms: Sequence["IndirectObject"],
                      cells: Sequence[tuple[int, int, int, int]]) -> None:
     """Place forms with short drawing commands, retaining their aspect ratios."""
     from pypdf.generic import (
-        DecodedStreamObject, DictionaryObject, FloatObject, NameObject,
+        DecodedStreamObject,
+        DictionaryObject,
+        FloatObject,
+        NameObject,
     )
 
     canvas = writer.add_blank_page(width=canvas_size[0], height=canvas_size[1])

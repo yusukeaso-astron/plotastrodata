@@ -30,6 +30,12 @@ types without performing validation or coercion. ``FloatInput`` includes
 ordinary NumPy floating scalars, while ``FloatScalar`` describes normalized
 floating outputs. Integer validation still rejects boolean values.
 
+Importing these plain aliases does not load Pydantic. The configuration
+aliases ``ValidatedFloat``, ``ValidatedBeamTriple``, and ``ValidatedBeams``
+are defined in ``plotastrodata._validated_types``; importing that module loads
+Pydantic. ``ValidatedFloat`` preserves ``np.longdouble`` values and
+delegates other inputs to Pydantic for validation and coercion.
+
 Integer counts and input validation
 -----------------------------------
 
@@ -178,7 +184,7 @@ Noise, fitting, and FITS regeneration
 
 For the selected pixels, ``Noise`` stores the mean and standard deviation
 as ``m0`` and ``s0``, and the median and robust dispersion as ``med`` and
-``smed``. Code that used ``Noise.mad`` should now use ``Noise.smed``.
+``smed``.
 
 .. math::
 
@@ -192,8 +198,7 @@ at the upper endpoint is therefore 75%. SciPy's ``ndtri(p)`` returns the
 standard normal quantile :math:`\Phi^{-1}(p)`, so ``C = ndtri(0.75)**2``.
 
 For an even sample, ``smed`` averages the two middle squared deviations
-before taking the square root. This can give a different result from the
-previous scaled median absolute deviation. For middle absolute deviations
+before taking the square root. For middle absolute deviations
 ``a`` and ``b``, the implementation uses ``hypot(a, b) / sqrt(2 * C)`` to
 avoid overflow or underflow from squaring.
 
@@ -298,3 +303,23 @@ No additional swap or display-flip correction is applied. For example::
     fit = d.gaussfit2d()
     if fit['deconvolution_status'] == 'success':
         major, minor, pa = fit['deconvolved']
+
+Import locations
+----------------
+
+Import functions and classes from the modules that define them. For example,
+use ``analysis_utils.AstroData``, ``fits_utils.Jy2K``,
+``coord_utils.coord2xy``, ``fitting_utils.gaussfit1d`` and
+``other_utils.close_figure``. Heavy dependencies are imported near their use.
+``isdeg`` is defined in ``fits_utils``, where it checks FITS angular-unit strings.
+Grid helpers ``nearest_index`` and ``trim`` are defined in ``grid_utils``.
+Validated configuration aliases are defined in ``_validated_types``,
+separately from plain types.
+
+Private plotting validation, channel-map preparation and 3D surface construction are grouped in
+``_plot_helpers``, where channel preparation uses ``_reform_grid`` and
+``_reform_data``. Public plotting entry points are in ``plot_utils``.
+Private sampler callbacks, convergence calculations and Gaussian-shape calculations live in
+``_fitting_helpers``; ``EmceeCorner`` and ``logp`` are in ``fitting_utils``.
+Private histogram validation, robust noise scaling, primary-beam multiplication
+and emission-range preparation are grouped in ``_noise_helpers``.

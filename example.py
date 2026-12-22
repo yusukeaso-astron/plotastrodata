@@ -176,7 +176,8 @@ x = np.linspace(-1.5, 1.5, 301)
 y = np.linspace(-1.5, 1.5, 301)
 x, y = np.meshgrid(x, y)
 r = np.hypot(x, y)
-data = np.random.randn(*np.shape(r))
+rng = np.random.default_rng(42)
+data = rng.standard_normal(size=np.shape(r))
 data[r > 1.5] = np.nan
 data = data * np.exp2(r**2)
 n = Noise(data=data, sigma='hist-pbcor')
@@ -302,7 +303,7 @@ def logl(p):
 
 fitter = EmceeCorner(bounds=[[-5, 5], [-10, 10], [-20, 20]],
                      logl=logl, progressbar=False, percent=[16, 84])
-fitter.fit(nwalkersperdim=30, nsteps=11000, nburnin=1000,
+fitter.fit(nwalkersperdim=30, nsteps=11000, nburnin=1000, seed=42,
            # savechain='chain.npy'
            )
 print('best:', fitter.popt)

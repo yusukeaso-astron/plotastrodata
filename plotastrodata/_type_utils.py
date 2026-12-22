@@ -1,4 +1,4 @@
-"""Annotated numeric types and output-boundary precision helpers.
+"""Shared input/output types and output-boundary precision helpers.
 
 Pydantic field coercion and preservation of computed output types are separate
 from the noncoercing input checks in _validation_utils. A 0D array is not
@@ -8,10 +8,16 @@ explicitly requests scalar output.
 
 from dataclasses import field
 from os import PathLike
-from typing import Annotated, Any, Callable, Literal, overload
+from typing import Any, Literal, overload
 
 import numpy as np
-from pydantic import WrapValidator
+
+__all__ = [
+    'BeamInput', 'FloatInput', 'FloatScalar', 'GaussianShape', 'IntegerScalar',
+    'PathInput', 'Position', 'PositionPair', 'Positions', 'RealScalar',
+    'RealSequence',
+]
+
 
 # Computed floating scalars preserve extended precision.
 FloatScalar = float | np.longdouble
@@ -29,21 +35,10 @@ PositionPair = tuple[RealScalar, RealScalar] | list[RealScalar] | np.ndarray
 Position = str | PositionPair
 Positions = Position | list[Position] | tuple[Position, ...]
 
-
-def _validate_float(value: Any, handler: Callable) -> FloatScalar:
-    """Preserve extended precision before Pydantic coerces other values."""
-    return value if isinstance(value, np.longdouble) else handler(value)
-
-
-ValidatedFloat = Annotated[FloatScalar, WrapValidator(_validate_float)]
-
 # Raw analysis inputs retain their containers and scalar types.
 BeamInput = np.ndarray | list[RealScalar | None] | tuple[RealScalar | None,
                                                          RealScalar | None,
                                                          RealScalar | None]
-# Plotting converts inputs to lists and validates shape/completeness separately.
-ValidatedBeamTriple = list[ValidatedFloat | None]
-ValidatedBeams = ValidatedBeamTriple | list[ValidatedBeamTriple]
 
 _FloatNormalizationInput = RealScalar | np.ndarray
 _FloatNormalizationResult = IntegerScalar | FloatScalar | np.ndarray

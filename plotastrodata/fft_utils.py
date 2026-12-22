@@ -1,6 +1,5 @@
-from typing import Callable
+from collections.abc import Callable
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from plotastrodata._type_utils import (
@@ -10,8 +9,6 @@ from plotastrodata._type_utils import (
     _normalize_float,
 )
 from plotastrodata._validation_utils import _require_integer
-from plotastrodata.fits_utils import fits2data
-from plotastrodata.other_utils import close_figure
 
 
 def shiftphase(F: np.ndarray, u: np.ndarray,
@@ -275,7 +272,7 @@ def ifftcentering2(F: np.ndarray,
     return f, x, y
 
 
-class FftCentering():
+class FftCentering:
     """Set FFT conditions and functions.
 
     Args:
@@ -318,8 +315,8 @@ class FftCentering():
                 None.
 
         Returns:
-            np.ndarray or Callable: FFT result. When f is None, the return is the
-            FFT function.
+            np.ndarray or Callable: FFT result. When f is None,
+            the return is the FFT function.
         """
         if self.ndim == 1:
             def func(f: np.ndarray) -> np.ndarray:
@@ -350,8 +347,8 @@ class FftCentering():
                 None.
 
         Returns:
-            np.ndarray or Callable: iFFT result. When F is None, the return is the
-            iFFT function.
+            np.ndarray or Callable: iFFT result. When F is None,
+            the return is the iFFT function.
         """
         if self.ndim == 1:
             def func(F: np.ndarray) -> np.ndarray:
@@ -440,6 +437,8 @@ def fftfits(fitsimage: PathInput,
         tuple: (F, u, v). F is FFT of f in the unit of Jy. u and v are
         1D arrays in the unit of lambda or meter if lam it not unity.
     """
+    from plotastrodata.fits_utils import fits2data
+
     f, (x, y, v), _, _, _ = fits2data(fitsimage, center=center)
     if xlim is not None and ylim is not None:
         f, x, y = zeropadding(f, x, y, xlim, ylim)
@@ -448,6 +447,10 @@ def fftfits(fitsimage: PathInput,
     F, u, v = fftcentering2(f, x * arcsec, y * arcsec)
     u, v = u * lam, v * lam
     if savefig is not None or show:
+        import matplotlib.pyplot as plt
+
+        from plotastrodata.other_utils import close_figure
+
         fig, ax = plt.subplots(2, 2, figsize=(10, 8))
         m = ax[0, 0].pcolormesh(u, v, np.real(F), cmap='jet')
         fig.colorbar(m, ax=ax[0, 0], label='Real', format='%.1e')
@@ -514,18 +517,20 @@ def fftfitssample(fitsimage: PathInput, center: str | None = None,
     Args:
         fitsimage (str or os.PathLike): Input fits name in the unit of Jy/pixel.
         center (str, optional): Text coordinate. Defaults to None.
-        index_u (int or np.integer or np.ndarray, optional): Indices. Output from the
-            getindex mode. Defaults to None.
-        index_v (int or np.integer or np.ndarray, optional): Indices. Output from the
-            getindex mode. Defaults to None.
-        xlim (list or tuple or np.ndarray, optional): Range of x for zero padding in arcsec.
-        ylim (list or tuple or np.ndarray, optional): Range of y for zero padding in arcsec.
+        index_u (int or np.integer or np.ndarray, optional): Indices.
+            Output from the getindex mode. Defaults to None.
+        index_v (int or np.integer or np.ndarray, optional): Indices.
+            Output from the getindex mode. Defaults to None.
+        xlim (list or tuple or np.ndarray, optional):
+            Range of x for zero padding in arcsec.
+        ylim (list or tuple or np.ndarray, optional):
+            Range of y for zero padding in arcsec.
         getindex (bool, optional): True outputs [index_u, index_v].
             Defaults to False.
-        u_sample (float or np.floating or np.ndarray, optional): 1D array. Observed u. Defaults
-            to None.
-        v_sample (float or np.floating or np.ndarray, optional): 1D array. Observed u. Defaults
-            to None.
+        u_sample (float or np.floating or np.ndarray, optional):
+            1D array. Observed u. Defaults to None.
+        v_sample (float or np.floating or np.ndarray, optional):
+            1D array. Observed u. Defaults to None.
 
     Returns:
         np.ndarray or complex or np.clongdouble: Indices or sampled FFT.
@@ -548,6 +553,7 @@ def fftfitssample(fitsimage: PathInput, center: str | None = None,
         return np.array([index_u, index_v])
     else:
         result = F[index_v, index_u]
-        if isinstance(result, np.complexfloating) and not isinstance(result, np.clongdouble):
+        if (isinstance(result, np.complexfloating)
+                and not isinstance(result, np.clongdouble)):
             return complex(result)
         return result

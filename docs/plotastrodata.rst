@@ -60,6 +60,13 @@ plotastrodata.fitting\_utils module
    :show-inheritance:
    :undoc-members:
 
+plotastrodata.grid\_utils module
+--------------------------------
+
+.. automodule:: plotastrodata.grid_utils
+   :members:
+   :show-inheritance:
+
 plotastrodata.los\_utils module
 -------------------------------
 
@@ -108,7 +115,7 @@ plotastrodata.script\_utils module
    :show-inheritance:
 
 plotastrodata.pngpdf\_utils module
----------------------------------
+----------------------------------
 
 .. automodule:: plotastrodata.pngpdf_utils
    :members:

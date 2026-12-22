@@ -2,22 +2,19 @@
 
 When reviewing or changing modules, return Python `float`, `int`, and `bool`
 for computed scalar results and expose numeric scalar constants as Python
-scalars. Convert at the public output boundary and keep annotations and
-docstrings consistent with the actual types.
+scalars. Normalize computed values when returning public results or storing public
+attributes. Keep annotations and docstrings consistent with the actual types.
 
 Keep NumPy array outputs and their dtypes unchanged, including zero-dimensional
 arrays. Do not add conversions throughout intermediate numerical calculations
 or recursively convert user-provided values in generic container/pass-through
-helpers. Preserve integer constants as integers. Preserve extended-precision NumPy floating scalars (such as `np.longdouble`)
-as an explicit exception to Python scalar normalization. Include this
-exception in return annotations and docstrings. This policy also applies
-retroactively to previously reviewed modules.
-
-Apply this policy to subsequent module-by-module annotation reviews as well.
+helpers. Preserve integer constants as integers. Preserve extended-precision
+NumPy floating scalars (such as `np.longdouble`) as an explicit exception to
+Python scalar normalization. Include this exception in return annotations
+and docstrings.
 
 Internal calculations and private callbacks need no scalar normalization.
-Normalize computed values when returning public results or storing public
-attributes. Treat serialization separately: narrow unsupported extended-precision
+Treat serialization separately: narrow unsupported extended-precision
 values only in an export payload, preserving the in-memory results and arrays.
 
 
@@ -58,7 +55,6 @@ convention above.
 
 The local `main.tex` is the editable source for the PDF manual. Keep it
 consistent with relevant documentation updates even though it is Git-ignored.
-The maintainer regularly regenerates the PDF from this source.
 
 Do not mention `main.tex`, its Git-ignore status, or the local PDF regeneration
 workflow in public documentation, including the README, Read the Docs sources,

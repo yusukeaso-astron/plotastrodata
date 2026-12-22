@@ -4,13 +4,8 @@ from pathlib import Path
 from textwrap import indent
 
 import numpy as np
-from astropy.io import fits
-from astropy.wcs import WCS
-from astropy.wcs.utils import proj_plane_pixel_scales
 
 from plotastrodata._type_utils import PathInput
-from plotastrodata.analysis_utils import AstroData, AstroFrame
-from plotastrodata.noise_utils import NoiseEstimationError
 
 
 def _validate_fits_image(fitsimage: PathInput, *, ndim: int = 2) -> None:
@@ -21,6 +16,8 @@ def _validate_fits_image(fitsimage: PathInput, *, ndim: int = 2) -> None:
     Raise ValueError for unsuitable axes or nonpositive/nonfinite spatial
     pixel scales. No data pixels are loaded or modified.
     """
+    from astropy.io import fits
+
     with fits.open(fitsimage, memmap=True) as hdus:
         h = hdus[0].header
         n = int(h.get('NAXIS', 0))
@@ -39,6 +36,9 @@ def _validate_fits_image(fitsimage: PathInput, *, ndim: int = 2) -> None:
             raise ValueError('Expected at least two frequency'
                              ' or velocity channels on the third FITS axis,'
                              ' in Hz, m/s, or km/s.')
+        from astropy.wcs import WCS
+        from astropy.wcs.utils import proj_plane_pixel_scales
+
         scales = proj_plane_pixel_scales(WCS(h, naxis=2, fix=False).celestial)
         if not np.all(np.isfinite(scales)) or np.any(scales <= 0):
             raise ValueError('Expected finite positive spatial pixel scales.')
@@ -59,9 +59,14 @@ def _write_script(source: str, output: Path, *, overwrite: bool = False
         stream.write(source)
 
 
-def _script_setup(d: AstroData, output: Path
+def _script_setup(fitsimage: Path, output: Path
                   ) -> tuple[float, float | None, float | None, str]:
-    """Reject constant data and return editable ranges and noise code."""
+    """Read a validated FITS file and return editable ranges and noise code."""
+    from plotastrodata.analysis_utils import AstroData, AstroFrame
+    from plotastrodata.noise_utils import NoiseEstimationError
+
+    d = AstroData(fitsimage=str(fitsimage), sigma=None)
+    AstroFrame().read(d)
     # Check the entire dataset, since edge channels alone may be constant.
     finite = np.isfinite(d.data)
     first = d.data.flat[finite.argmax()]
@@ -92,7 +97,8 @@ d.sigma = n.std  # A float number in the data unit is acceptable."""
                       'where=np.isfinite(d.data), initial=0)\n'
                       'd.sigma = 0.01 * float(peak)')
         warnings.warn(f'Automatic noise estimation failed ({exc}). '
-                      f'Using rounded data limits. {reason} Edit the generated script.',
+                      f'Using rounded data limits. {reason}'
+                      ' Edit the generated script.',
                       UserWarning, stacklevel=3)
         noise = (f'# Automatic noise estimation failed.\n# {reason}\n'
                  '# Adjust sigma or uncomment the noise fit below.\n'
@@ -138,8 +144,8 @@ def generate_image_script(fitsimage: PathInput,
         OSError: The input cannot be read or the script cannot be written.
 
     Warns:
-        UserWarning: If noise estimation fails, the script uses rounded data limits,
-            comments out the noise fit and sets an editable provisional
+        UserWarning: If noise estimation fails, the script uses rounded data
+            limits, comments out the noise fit and sets an editable provisional
             sigma to 1% of the absolute peak.
 
     Notes:
@@ -167,9 +173,7 @@ def generate_image_script(fitsimage: PathInput,
     if output.suffix != '.py':
         raise ValueError('output must have a .py suffix.')
     _validate_fits_image(fitsimage)
-    image = AstroData(fitsimage=str(fitsimage), sigma=None)
-    AstroFrame().read(image)
-    rmax, _, _, noise = _script_setup(image, output)
+    rmax, _, _, noise = _script_setup(fitsimage, output)
     source = f'''from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.noise_utils import Noise
 from plotastrodata.plot_utils import PlotAstroData
@@ -238,8 +242,8 @@ def generate_cube_script(fitsimage: PathInput,
         OSError: The input cannot be read or the script cannot be written.
 
     Warns:
-        UserWarning: If noise estimation fails, the script uses rounded data limits,
-            comments out the noise fit and sets an editable provisional
+        UserWarning: If noise estimation fails, the script uses rounded data
+            limits, comments out the noise fit and sets an editable provisional
             sigma to 1% of the absolute peak.
 
     Notes:
@@ -297,9 +301,7 @@ def generate_cube_script(fitsimage: PathInput,
     if output.suffix != '.py':
         raise ValueError('output must have a .py suffix.')
     _validate_fits_image(fitsimage, ndim=3)
-    cube = AstroData(fitsimage=str(fitsimage), sigma=None)
-    AstroFrame().read(cube)
-    rmax, vmin, vmax, noise = _script_setup(cube, output)
+    rmax, vmin, vmax, noise = _script_setup(fitsimage, output)
     source = f"""from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.noise_utils import Noise
 from plotastrodata.plot_utils import PlotAstroData, plotprofile

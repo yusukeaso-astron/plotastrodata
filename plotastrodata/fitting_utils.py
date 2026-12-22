@@ -1,19 +1,24 @@
-"""Fitting utilities with sampling dependencies loaded on demand."""
+"""Fitting utilities with sampling and plotting dependencies loaded on demand."""
 
 from __future__ import annotations
 
-import pickle
-import warnings
+from collections.abc import Callable
+from contextlib import nullcontext
 from functools import partial
-from importlib import import_module
-from multiprocessing import Pool
-from types import ModuleType
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.figure import Figure
 
+from plotastrodata._fitting_helpers import (
+    _combine_gaussians,
+    _import_fitting_package,
+    _validate_mcmc_run,
+    _mcmc_seed,
+    _gaussian_log_likelihood,
+    _bounded_log_probability,
+    _check_GR,
+)
+from plotastrodata import _lazy_types as _types
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -22,110 +27,32 @@ from plotastrodata._type_utils import (
     RealSequence,
     _normalize_float,
 )
-from plotastrodata._validation_utils import _require_integer
 from plotastrodata.matrix_utils import Mrot, dot2d
-from plotastrodata.other_utils import close_figure
+
 
 if TYPE_CHECKING:
     import emcee
     import ptemcee
 
 
-def _import_fitting_package(name: str) -> ModuleType:
-    """Import a selected dependency without masking broken installations."""
-    try:
-        return import_module(name)
-    except ModuleNotFoundError as exc:
-        if exc.name != name:
-            raise
-        raise ImportError(f'This fitting feature requires {name}.') from exc
-
-
-global_bounds = None
-bar = None
-global_progressbar = True
-
-
-def _validate_mcmc_run(nwalkersperdim: IntegerScalar,
-                       ntemps: IntegerScalar, nsteps: IntegerScalar,
-                       nburnin: IntegerScalar, ntry: IntegerScalar,
-                       ncores: IntegerScalar) -> None:
-    """Check run lengths and resource counts before sampling setup."""
-    _require_integer(nsteps, 'nsteps')
-    _require_integer(nburnin, 'nburnin', minimum=0)
-    if nburnin >= nsteps:
-        raise ValueError('nburnin must satisfy 0 <= nburnin < nsteps.')
-    for name, value in (('ntemps', ntemps), ('ntry', ntry), ('ncores', ncores)):
-        _require_integer(value, name)
-    _require_integer(nwalkersperdim, 'nwalkersperdim', minimum=2)
-
-
-def _gaussian_log_likelihood(x: np.ndarray, model: Callable,
-                             xdata: np.ndarray | list[np.ndarray]
-                             | tuple[np.ndarray, ...],
-                             ydata: np.ndarray,
-                             sigma: FloatInput | np.ndarray
-                             ) -> FloatInput:
-    """Evaluate the likelihood without normalizing intermediate scalars."""
-    chi2 = np.sum((ydata - model(xdata, *x))**2 / sigma**2)
-    return -0.5 * chi2
-
-
-def _bounded_log_probability(x: np.ndarray, log_likelihood: Callable,
-                             bounds: np.ndarray,
-                             update_progress: bool = False
-                             ) -> FloatInput:
-    """Combine prior and likelihood without converting callback results."""
-    if update_progress:
-        bar.update(1)
-    if np.all((bounds[:, 0] < x) & (x < bounds[:, 1])):
-        return log_likelihood(x)
-    return -np.inf
-
-
-def logp(x: np.ndarray) -> float:
-    """Log prior function made from the boundary (global_bounds) of
-    fitting parameters.
+def logp(x: np.ndarray, bounds: np.ndarray | list[list[float]]) -> float:
+    """Evaluate a bounded uniform log prior using explicit bounds.
 
     Args:
         x (np.ndarray): The fitting parameters.
+        bounds (np.ndarray or list): Lower and upper bounds, shape (dim, 2).
+            Bounds are required for standalone calls. An EmceeCorner
+            instance binds its own bounds in ``fitter.logp(x)``.
 
     Returns:
-        float: The log prior function. 0 if all the parameters are in
-        the boundary else -np.inf.
+        float: 0.0 if all parameters are strictly inside their bounds;
+        negative infinity otherwise, including on a boundary.
     """
-    if global_progressbar:
-        bar.update(1)
-    if np.all((global_bounds[:, 0] < x) & (x < global_bounds[:, 1])):
+    bounds = np.asarray(bounds)
+    if np.all((bounds[:, 0] < x) & (x < bounds[:, 1])):
         return 0.0
     else:
         return -np.inf
-
-
-def _get_GR(samples: np.ndarray, nwalkers: int, ndata: int, dim: int
-            ) -> np.ndarray:
-    """Calculate the Gelman-Rubin statistics."""
-    B = np.std(np.mean(samples, axis=0), axis=0)
-    W = np.mean(np.std(samples, axis=0), axis=0)
-    V = (len(samples) - 1) / len(samples) * W \
-        + (nwalkers + 1) / (nwalkers - 1) * B
-    d = ndata - dim - 1
-    GR = np.sqrt((d + 3) / (d + 1) * V / W)
-    return GR
-
-
-def _check_GR(samples: np.ndarray, nwalkers: int, ndata: int, dim: int,
-              i: int, ntry: int = 1, grcheck: bool = False) -> int:
-    if not grcheck:
-        return ntry
-
-    GR = _get_GR(samples=samples, nwalkers=nwalkers, ndata=ndata, dim=dim)
-    if np.max(GR) <= 1.25:
-        return ntry
-
-    if i == ntry:
-        print(f'!!! Max GR >1.25 during {ntry:d} trials.!!!')
-    return i
 
 
 class EmceeCorner():
@@ -135,20 +62,27 @@ class EmceeCorner():
     bounded-parameter fitting. The likelihood can be supplied directly
     through ``logl``, or it can be constructed from ``model``,
     ``xdata``, ``ydata``, and ``sigma``. Parameters are sampled with a
-    uniform prior inside ``bounds`` and zero prior probability outside
-    them.
+    uniform prior strictly inside ``bounds`` and zero prior probability
+    outside or exactly on the boundaries.
 
     After calling :meth:`fit`, the main results are stored as
-    attributes:``samples`` for the post-burn-in chain, ``popt`` for the
+    attributes: ``samples`` for the post-burn-in chain, ``popt`` for the
     maximum-likelihood parameter set, and ``plow``, ``pmid``, and
     ``phigh`` for posterior percentiles. ``samples`` has the shape
     ``(steps, walkers, dimensions)``. The samples can be visualized with
-    :meth:`plotcorner` and :meth:`plotchain`.
+    :meth:`plotcorner` and :meth:`plotchain`. Percentiles use post-burn-in
+    cold-chain samples; popt maximizes cold-chain log probability across all
+    steps, including burn-in.
+
+    Separate instances own their bounds, progress settings and MCMC random
+    state and may be fitted concurrently when user callbacks are thread-safe.
+    Do not run methods concurrently on the same instance or mutate callback
+    data during a fit. Keep plotting on the main thread. Use ``fit(seed=...)``
+    for reproducible sampling; ``np.random.seed`` does not control these fits.
 
     Args:
         bounds (np.ndarray or list): Parameter bounds with shape ``(dim, 2)``.
-            logl (Callable, optional): Log-likelihood function. Defaults
-            to None.
+        logl (Callable, optional): Log-likelihood function. Defaults to None.
         model (Callable, optional): Model function used to construct a
             Gaussian log likelihood. Defaults to None.
         xdata (np.ndarray or list or tuple, optional): Independent data passed
@@ -162,8 +96,6 @@ class EmceeCorner():
         percent (list, optional): Lower and upper posterior percentiles.
             Defaults to [16, 84].
     """
-    warnings.simplefilter('ignore', RuntimeWarning)
-
     def __init__(self, bounds: np.ndarray | list[list[float]],
                  logl: Callable | None = None,
                  model: Callable | None = None,
@@ -173,23 +105,19 @@ class EmceeCorner():
                  sigma: FloatInput | np.ndarray = 1,
                  progressbar: bool = False,
                  percent: list = [16, 84]) -> None:
-        global global_bounds, global_progressbar
-        bounds_array = np.asarray(bounds, dtype=float)
+        bounds_array = np.array(bounds, dtype=float, copy=True)
         if bounds_array.ndim != 2 or 2 not in bounds_array.shape:
             raise ValueError('bounds must have shape (dim, 2) or (2, dim).')
         if bounds_array.shape[1] != 2:
-            global_bounds = np.transpose(bounds_array)
+            bounds_array = np.transpose(bounds_array)
             print('bounds has been transposed because its shape is (2, dim).')
-        else:
-            global_bounds = bounds_array
-        if (not np.all(np.isfinite(global_bounds))
-                or np.any(global_bounds[:, 0] >= global_bounds[:, 1])):
+        if (not np.all(np.isfinite(bounds_array))
+                or np.any(bounds_array[:, 0] >= bounds_array[:, 1])):
             raise ValueError('Each parameter bound must be finite'
                              ' with lower < upper.')
         if (len(percent) != 2 or not 0 <= percent[0] < percent[1] <= 100):
             raise ValueError('percent must contain two increasing values'
                              ' between 0 and 100.')
-        global_progressbar = progressbar
         if logl is None and (model is not None
                              and xdata is not None
                              and ydata is not None):
@@ -198,11 +126,14 @@ class EmceeCorner():
         if logl is None:
             raise ValueError('Provide logl, or provide model, xdata,'
                              ' and ydata together.')
-        self.bounds = global_bounds
+        self.bounds = bounds_array
         self.dim = len(self.bounds)
         self.logl = logl
-        self.logp = logp
-        self.percent = percent
+        self.logp = partial(logp, bounds=self.bounds)
+        self.percent = list(percent)
+        self.progressbar = bool(progressbar)
+        # Both sampler APIs use the legacy RandomState protocol.
+        self._random = np.random.RandomState()
         self.ndata = 10000 if xdata is None else len(xdata)
 
     def _get_pos0(self, ntemps: int, nwalkers: int, pt: bool) -> np.ndarray:
@@ -210,14 +141,25 @@ class EmceeCorner():
         lower = self.bounds[:, 0]
         upper = self.bounds[:, 1]
         width = upper - lower
-        pos0 = np.random.rand(ntemps, nwalkers, self.dim) * width + lower
+        pos0 = self._random.rand(ntemps, nwalkers, self.dim) * width + lower
         return pos0 if pt else pos0[0]
 
     def _run_sampler(self, pos0: np.ndarray, pt: bool,
                      ncores: int, ntemps: int,
-                     nsteps: int, nwalkers: int
+                     nsteps: int, nwalkers: int, progress: Any = None
                      ) -> ptemcee.Sampler | emcee.EnsembleSampler:
         """Create and run the sampler, then return it."""
+        if ncores > 1:
+            import pickle
+
+            try:
+                pickle.dumps(self.logl)
+                pickle.dumps(self.logp)
+            except (pickle.PicklingError, AttributeError, TypeError) as exc:
+                raise TypeError('logl and model must be pickleable'
+                                ' when ncores > 1. Define them'
+                                ' at module scope instead of inside'
+                                ' another function.') from exc
         if pt:
             _import_fitting_package("ptemcee")
             from plotastrodata._ptemcee_compat import _PTSampler
@@ -225,31 +167,32 @@ class EmceeCorner():
             sampler_cls = _PTSampler
             sampler_kwargs = {'ntemps': ntemps,
                               'nwalkers': nwalkers, 'dim': self.dim,
-                              'logl': self.logl, 'logp': self.logp}
+                              'logl': self.logl, 'logp': self.logp,
+                              'random': self._random}
         else:
-            if ncores > 1:
-                try:
-                    pickle.dumps(self.logl)
-                except (pickle.PicklingError, AttributeError, TypeError) as exc:
-                    raise TypeError('logl and model must be pickleable'
-                                    ' when ncores > 1. Define them'
-                                    ' at module scope instead of inside'
-                                    ' another function.') from exc
-
             emcee = _import_fitting_package("emcee")
             sampler_cls = emcee.EnsembleSampler
             sampler_kwargs = {'nwalkers': nwalkers, 'ndim': self.dim,
                               'log_prob_fn': _bounded_log_probability,
-                              'args': (self.logl, self.bounds,
-                                       global_progressbar and ncores == 1)}
+                              'args': (self.logl, self.bounds)}
         if ncores > 1:
-            with Pool(ncores) as pool:
-                sampler = sampler_cls(**sampler_kwargs, pool=pool)
-                # This run_mcmc is duplicated so sampling finishes before the pool closes.
-                sampler.run_mcmc(pos0, nsteps)
+            from multiprocessing import get_context
+
+            # Spawn avoids forking a parent that may be running other fits.
+            pool_context = get_context('spawn').Pool(ncores)
         else:
-            sampler = sampler_cls(**sampler_kwargs, pool=None)
-            sampler.run_mcmc(pos0, nsteps)
+            pool_context = nullcontext(None)
+        with pool_context as pool:
+            sampler = sampler_cls(**sampler_kwargs, pool=pool)
+            if not pt:
+                sampler.random_state = self._random.get_state()
+            try:
+                for _ in sampler.sample(pos0, iterations=nsteps):
+                    if progress is not None:
+                        progress.update(1)
+            finally:
+                if not pt:
+                    self._random.set_state(sampler.random_state)
         return sampler
 
     def _get_samples(self, sampler: Any, nburnin: int,
@@ -291,7 +234,8 @@ class EmceeCorner():
             nburnin: IntegerScalar = 500, ntry: IntegerScalar = 1,
             pos0: np.ndarray | None = None,
             savechain: str | None = None, ncores: IntegerScalar = 1,
-            grcheck: bool = False, pt: bool = False) -> None:
+            grcheck: bool = False, pt: bool = False, *,
+            seed: IntegerScalar | None = None) -> None:
         """Perform MCMC fitting with emcee, or ptemcee for parallel tempering.
 
         The selected sampler is imported only when used. tqdm is required
@@ -303,6 +247,12 @@ class EmceeCorner():
         rejected. nsteps, ntemps, ntry, and ncores must be positive;
         nwalkersperdim must be at least two. nburnin must satisfy
         0 <= nburnin < nsteps. Invalid counts raise ValueError.
+
+        Each call creates an independent random stream for initial positions
+        and sampler proposals. A fixed seed reproduces a fit independently of
+        other fits or NumPy's global random state. Progress counts sampling
+        iterations and is updated only by this fit's calling thread, including
+        when likelihood evaluation uses worker processes.
 
         Args:
             nwalkersperdim (int or np.integer, optional): Number of walkers per
@@ -316,13 +266,14 @@ class EmceeCorner():
                 Defaults to 500.
             ntry (int or np.integer, optional): Number of trials for the
                 Gelman-Rubin check. Defaults to 1.
-            pos0 (np.nparray, optional): Initial parameter set in the
-                shape of (ntemps, nwalkers, dim). Defaults to None.
+            pos0 (np.ndarray, optional): Initial positions with shape
+                (nwalkers, dim) for emcee, or (ntemps, nwalkers, dim) for
+                ptemcee. Defaults to None.
             savechain (str, optional): File name of the chain in format
                 of .npy. Existing files with the same name are
                 overwritten by ``numpy.save``. Defaults to None.
             ncores (int or np.integer, optional): Number of cores for
-                multiprocessing.Pool. ncores=1 does not use
+                a spawn-based multiprocessing pool. ncores=1 does not use
                 multiprocessing. For ncores > 1, user-supplied logl and
                 model functions must be pickleable, such as functions
                 defined at module scope. Defaults to 1.
@@ -330,20 +281,22 @@ class EmceeCorner():
                 statistics. Defaults to False.
             pt (bool, optional): Whether to use ptemcee; otherwise,
                 emcee is used. Defaults to False.
+            seed (int or np.integer or None, optional): Independent MCMC seed
+                from 0 through 2**32-1. Booleans, floats and arrays are rejected.
+                None uses fresh system entropy. Defaults to None.
         """
-        global bar
         _validate_mcmc_run(nwalkersperdim, ntemps, nsteps, nburnin,
                            ntry, ncores)
+        self._random = np.random.RandomState(_mcmc_seed(seed))
         nwalkers = nwalkersperdim * self.dim  # must be even and >= 2 * dim
         if ntemps > 1:
             pt = True
         active_bar = None
         try:
-            if global_progressbar:
+            if self.progressbar:
                 tqdm = _import_fitting_package("tqdm").tqdm
-                total = ntry * ntemps * nwalkers * (nsteps + 1) // ncores
-                active_bar = bar = tqdm(total=total)
-                active_bar.set_description('Within the ranges')
+                active_bar = tqdm(total=int(ntry * nsteps))
+                active_bar.set_description('Sampling')
             samples = None
             sampler = None
             for i in range(1, ntry + 1):
@@ -351,7 +304,8 @@ class EmceeCorner():
                     pos0 = self._get_pos0(ntemps=ntemps, nwalkers=nwalkers, pt=pt)
                 sampler = self._run_sampler(pos0=pos0, pt=pt, ncores=ncores,
                                             ntemps=ntemps, nsteps=nsteps,
-                                            nwalkers=nwalkers)
+                                            nwalkers=nwalkers,
+                                            progress=active_bar)
                 samples = self._get_samples(sampler=sampler,
                                             nburnin=nburnin, pt=pt)
                 i = _check_GR(samples=samples, nwalkers=nwalkers,
@@ -366,7 +320,6 @@ class EmceeCorner():
         finally:
             if active_bar is not None:
                 active_bar.close()
-                bar = None
 
     def plotcorner(self, labels: list[str] | None = None,
                    cornerrange: list[float | tuple[float, float] | list[float]]
@@ -386,6 +339,8 @@ class EmceeCorner():
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
+        from plotastrodata.other_utils import close_figure
+
         corner = _import_fitting_package("corner")
         if labels is None:
             labels = [f'Par {i:d}' for i in range(self.dim)]
@@ -423,6 +378,10 @@ class EmceeCorner():
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
+        import matplotlib.pyplot as plt
+
+        from plotastrodata.other_utils import close_figure
+
         if labels is None:
             labels = [f'Par {i:d}' for i in range(self.dim)]
         if ylim is None:
@@ -523,8 +482,10 @@ class EmceeCorner():
         self.arrdim_r = arrdim_r
         self._set_results_posteriorongrid()
 
-    def _i_eq_j(self, fig: Figure, ax: np.ndarray,
+    def _i_eq_j(self, fig: _types.Figure, ax: np.ndarray,
                 i: int, k: int) -> None:
+        import matplotlib.pyplot as plt
+
         x = self.pargrid
         y = self.p1d
         s0 = self.pmid[i]
@@ -550,8 +511,10 @@ class EmceeCorner():
         else:
             plt.setp(ax[k].get_xticklabels(), visible=False)
 
-    def _i_neq_j(self, fig: Figure, ax: np.ndarray,
+    def _i_neq_j(self, fig: _types.Figure, ax: np.ndarray,
                  i: int, j: int, k: int) -> None:
+        import matplotlib.pyplot as plt
+
         x = self.pargrid
         sharex = ax[self.dim * (i - 1) + j]
         sharey = ax[self.dim * i + (j - 1)] if j > 1 else None
@@ -604,6 +567,10 @@ class EmceeCorner():
                 matplotlib.pyplot.plt.contour() relative to the peak.
                 Defaults to [exp(-0.5*3^2), exp(-0.5*2^2), exp(-0.5*1^2)].
         """
+        import matplotlib.pyplot as plt
+
+        from plotastrodata.other_utils import close_figure
+
         if labels is None:
             labels = [f'Par {i:d}' for i in self.arrdim]
         if cornerrange is None:
@@ -653,61 +620,6 @@ class EmceeCorner():
         return {'evidence': self.evidence, 'error': _normalize_float(error)}
 
 
-def _gaussian_shape(value: RealSequence, name: str) -> np.ndarray:
-    """Validate a single FWHM/angle triple without narrowing precision."""
-    if not isinstance(value, (list, tuple, np.ndarray)):
-        raise TypeError(f'{name} must be a list, tuple, or array of three reals.')
-    if np.shape(value) != (3,):
-        raise ValueError(f'{name} must have shape (3,).')
-    if any(isinstance(v, (bool, np.bool_))
-           or not isinstance(v, (int, float, np.integer, np.floating))
-           for v in value):
-        raise TypeError(f'{name} entries must be real scalars,'
-                        ' excluding booleans.')
-    shape = np.asarray(value, dtype=np.result_type(*value, np.float64))
-    if not np.all(np.isfinite(shape)) or np.any(shape[:2] < 0):
-        raise ValueError(f'{name} requires finite values'
-                         ' and nonnegative widths.')
-    return shape
-
-
-def _combine_gaussians(first: RealSequence, second: RealSequence,
-                       subtract: bool
-                       ) -> GaussianShape:
-    """Combine squared FWHM matrices through their trace and anisotropy."""
-    g1 = _gaussian_shape(first, 'observed' if subtract else 'gaussian1')
-    g2 = _gaussian_shape(second, 'kernel' if subtract else 'gaussian2')
-    dtype = np.result_type(g1.dtype, g2.dtype)
-    g1, g2 = g1.astype(dtype), g2.astype(dtype)
-    scale = max(*g1[:2], *g2[:2])
-    if scale == 0:
-        zero = _normalize_float(dtype.type(0), force_float=True)
-        return zero, zero, zero
-    # Scaling before squaring avoids overflow for large finite widths.
-    a, b = (g1[:2] / scale)**2
-    c, d = (g2[:2] / scale)**2
-    t, p = np.deg2rad(2 * (np.array([g1[2], g2[2]]) % 180))
-    sign = -1 if subtract else 1
-    trace = a + b + sign * (c + d)
-    real = (a - b) * np.cos(t) + sign * (c - d) * np.cos(p)
-    imag = (a - b) * np.sin(t) + sign * (c - d) * np.sin(p)
-    anisotropy = np.hypot(real, imag)
-    eigenvalues = np.array([(trace + anisotropy) / 2,
-                            (trace - anisotropy) / 2])
-    tolerance = 32 * np.finfo(dtype).eps * (a + b + c + d)
-    if np.any(eigenvalues < -tolerance):
-        raise ValueError('The kernel cannot be deconvolved'
-                         ' from the observed Gaussian.')
-    widths = np.sqrt(np.maximum(eigenvalues, 0)) * scale
-    angle = (dtype.type(0) if anisotropy <= tolerance else
-             (np.rad2deg(np.arctan2(imag, real)) / 2 + 90) % 180 - 90)
-    if not np.all(np.isfinite(widths)):
-        raise ValueError('The resulting Gaussian widths'
-                         ' exceed the numeric range.')
-    values = (*widths, angle)
-    return tuple(_normalize_float(v, force_float=True) for v in values)
-
-
 def gaussian_convolve(gaussian1: RealSequence, gaussian2: RealSequence
                       ) -> GaussianShape:
     """Return the shape of the convolution of two centered Gaussians.
@@ -749,12 +661,13 @@ def gaussian_deconvolve(observed: RealSequence, kernel: RealSequence
             conventions, including support for reversed widths and zeros.
 
     Returns:
-        GaussianShape: Intrinsic (major FWHM, minor FWHM, PA), ordered and normalized
-        as in gaussian_convolve. Ordinary scalars are Python floats;
-        extended-precision NumPy floating scalars are preserved. Zero widths
-        are allowed. Circular and all-zero results use PA=0. Small negative
-        squared widths within 32 machine epsilons of the summed input
-        squared-width scale are clipped to zero. Inputs are never modified.
+        GaussianShape: Intrinsic (major FWHM, minor FWHM, PA), ordered
+        and normalized as in gaussian_convolve. Ordinary scalars are Python
+        floats; extended-precision NumPy floating scalars are preserved.
+        Zero widths are allowed. Circular and all-zero results use PA=0.
+        Small negative squared widths within 32 machine epsilons of
+        the summed input squared-width scale are clipped to zero.
+        Inputs are never modified.
 
     Raises:
         TypeError: Inputs or entries have unsupported types.
@@ -781,8 +694,9 @@ def gaussian1d(x: np.ndarray | FloatInput,
     Returns:
         float or np.longdouble or np.ndarray: Gaussian values with the
         shape of x. Ordinary scalars are Python floats; extended-precision
-        scalars retain their types. Array coordinates, including zero-dimensional
-        arrays, produce arrays with the computed dtype.
+        scalars retain their types. Array coordinates,
+        including zero-dimensional arrays, produce arrays
+        with the computed dtype.
     """
     g = amplitude * np.exp2(-4 * (((x - xo) / fwhm)**2))
     array_output = isinstance(x, np.ndarray)
@@ -831,6 +745,8 @@ def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
     must contain at least two values and have nonzero ranges. Two fitting
     passes are always performed: broad initial bounds, then bounds refined
     around the first result. Noise is estimated only when sigma is None.
+    A ``seed`` in kwargs is forwarded to fit for each sampling pass;
+    NumPy's global random seed does not control these fits.
 
     Args:
         xdata (np.ndarray): ydata is compared with Gauss(xdata).
@@ -844,8 +760,8 @@ def gaussfit1d(xdata: np.ndarray, ydata: np.ndarray,
 
     Returns:
         dict: popt and perr are arrays. Scalar sigma, including a supplied
-        integer, is a Python float, except that extended precision is preserved.
-        Array-valued sigma retains its dtype.
+        integer, is a Python float, except that extended precision is
+        preserved. Array-valued sigma retains its dtype.
     """
     if not np.all(np.isfinite(xdata)) or not np.all(np.isfinite(ydata)):
         raise ValueError('gaussfit1d requires finite samples; crop or remove'
@@ -900,7 +816,8 @@ def gaussfit2d(xdata: np.ndarray, ydata: np.ndarray, zdata: np.ndarray,
     """Fit a two-dimensional Gaussian to zdata on the xdata/ydata grid.
 
     Nonfinite image pixels are rejected. At least two pixels with
-    different values are required.
+    different values are required. A ``seed`` in kwargs is forwarded to fit
+    for each sampling pass; NumPy's global seed does not control these fits.
 
     Args:
         xdata (np.ndarray): zdata is compared with Gauss(xdata, ydata).

@@ -1,6 +1,6 @@
 name: Python Package using Conda
 
-on: [push]
+on: [push, pull_request, workflow_dispatch]
 
 jobs:
   build-linux:
@@ -8,13 +8,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.11', '3.13', '3.15']
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
     defaults:
       run:
         shell: bash -el {0}
 
     steps:
       - uses: actions/checkout@v5
+
+      - name: Configure Matplotlib cache
+        run: echo "MPLCONFIGDIR=${RUNNER_TEMP}/matplotlib" >> "$GITHUB_ENV"
 
       - name: Set up Conda and dependencies
         uses: conda-incubator/setup-miniconda@v4
@@ -32,5 +40,10 @@ jobs:
           flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
           flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
-      - name: Test with pytest
-        run: python -m pytest
+      - name: Record and verify runtime
+        run: |
+          python -c "import sys; print(sys.version); assert '.'.join(map(str, sys.version_info[:2])) == '${{ matrix.python-version }}'"
+          conda list
+
+      - name: Test full example image comparisons
+        run: python -m pytest -q test_plotastrodata.py
