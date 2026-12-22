@@ -31,10 +31,12 @@ from plotastrodata._validation_utils import (
     _require_integer,
     _require_positive_real_scalar,
 )
+from plotastrodata.coord_utils import _getframe, coord2xy, rel2abs, xy2coord
 from plotastrodata.matrix_utils import Mfac, Mrot, dot2d
 from plotastrodata.noise_utils import estimate_ranges, estimate_rms
-from plotastrodata.grid_utils import nearest_index, trim
-from plotastrodata.other_utils import RGIxy, RGIxyv, to4dim
+from plotastrodata.grid_utils import (
+    RGIxy, RGIxyv, filled2d, nearest_index, to4dim, trim,
+)
 
 
 def _validate_moment_cube(data: np.ndarray, v: np.ndarray,
@@ -158,30 +160,6 @@ def quadrantmean(data: np.ndarray, x: np.ndarray, y: np.ndarray,
     datanew = f(np.meshgrid(ynew, xnew, indexing='ij'))
     datanew = (datanew + datanew[::-1, ::-1]) / 2.
     return datanew[ny:, nx:], xnew[nx:], ynew[ny:]
-
-
-def filled2d(data: np.ndarray, x: np.ndarray, y: np.ndarray,
-             n: IntegerScalar = 1,
-             **kwargs: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Fill 2D data, 1D x, and 1D y by a factor of n using RGI.
-
-    Args:
-        data (np.ndarray): 2D or 3D array.
-        x (np.ndarray): 1D array.
-        y (np.ndarray): 1D array.
-        n (int or np.integer, optional): How many times more the new grid is.
-            Must be a positive integer; booleans, floats, and arrays are
-            rejected. Defaults to 1.
-
-    Returns:
-        tuple: The interpolated (data, x, y).
-    """
-    _require_integer(n, 'n')
-    xnew = np.linspace(x[0], x[-1], n * (len(x) - 1) + 1)
-    ynew = np.linspace(y[0], y[-1], n * (len(y) - 1) + 1)
-    d = RGIxy(y, x, data, np.meshgrid(ynew, xnew, indexing='ij'),
-              **kwargs)
-    return d, xnew, ynew
 
 
 _MethodArgs = ParamSpec('_MethodArgs')
@@ -801,8 +779,6 @@ class AstroData():
         model = gaussian2d(np.meshgrid(self.x, self.y), *popt)
         residual = z - model
         if self.center is not None:
-            from plotastrodata.coord_utils import xy2coord
-
             newcenter = xy2coord(popt[1:3] / self.dist / 3600,
                                  coordorg=self.center)
         else:
@@ -1023,8 +999,6 @@ class AstroData():
         data, xf, yf = filled2d(self.data, self.x, self.y, ninterp)
         x, y = np.meshgrid(xf, yf)
         if len(coords) > 0:
-            from plotastrodata.coord_utils import coord2xy
-
             xlist, ylist = coord2xy(coords, self.center) * 3600. * self.dist
         nprof = len(xlist)
         dtype = data.dtype if data.dtype.kind in 'fc' else np.dtype(float)
@@ -1169,8 +1143,6 @@ class AstroData():
         ci = nearest_index(self.x)
         celestial = self.center is not None and not self.pv
         if celestial:
-            from plotastrodata.coord_utils import _getframe, xy2coord
-
             cj = nearest_index(self.y)
             coord = xy2coord([self.x[ci] / self.dist / 3600,
                               self.y[cj] / self.dist / 3600], self.center)
@@ -1471,8 +1443,6 @@ class AstroFrame():
             ValueError: If a numeric position is not a pair of real scalars,
                 or sky coordinates are supplied without a center.
         """
-        from plotastrodata.coord_utils import coord2xy, rel2abs
-
         poslist = _prepare_positions(poslist)
         if self.center is None and any(isinstance(p, str) for p in poslist):
             clsname = type(self).__name__
@@ -1530,8 +1500,6 @@ class AstroFrame():
         cnew = self.center
         if self.pv or cnew is None or corg is None or corg == cnew:
             return grid
-
-        from plotastrodata.coord_utils import coord2xy
 
         cx, cy = coord2xy(corg, cnew) * 3600 * self.dist
         grid[0] = grid[0] + cx  # Don't use += cx.

@@ -55,6 +55,14 @@ from plotastrodata._validation_utils import (
     _require_positive_real_scalar,
 )
 from plotastrodata.analysis_utils import AstroData, AstroFrame
+from plotastrodata.coord_utils import (
+    _getframe,
+    coord2xy,
+    get_hmdm,
+    get_min,
+    get_sec,
+    xy2coord,
+)
 from plotastrodata.other_utils import close_figure
 
 
@@ -737,14 +745,6 @@ def _radec_ticks(center: str, frame_name: str, dec_center: RealScalar,
 
     Round the tick grids around the unchanged center before any display swap.
     """
-    from plotastrodata.coord_utils import (
-        _getframe,
-        get_hmdm,
-        get_min,
-        get_sec,
-        xy2coord,
-    )
-
     def sky_at(xy: list | np.ndarray) -> str | list | np.ndarray:
         # Keep coordinate parsing helpers free of the frame prefix while
         # performing offsets in the supplied frame, not implicit ICRS.
@@ -1841,8 +1841,6 @@ class PlotAstroData(AstroFrame):
         if center is None:
             raise ValueError('set_axis_radec() requires a known center;'
                              ' provide center or fitsimage.')
-        from plotastrodata.coord_utils import _getframe
-
         center, frame, _ = _getframe(center, as_frame=True)
         frame_name = frame.name.upper()
         xlabel = f'R.A. ({frame_name})' if xlabel is None else xlabel
@@ -1960,8 +1958,6 @@ def _prep_plotprofile(width: IntegerScalar,
     if len(coords):
         if d.center is None:
             raise ValueError('Sky-coordinate profiles require a known center.')
-        from plotastrodata.coord_utils import coord2xy
-
         xlist, ylist = coord2xy(coords, d.center) * 3600. * f.dist
         coords = []
     if f.swapxy:

@@ -30,7 +30,7 @@ from plotastrodata._validation_utils import (
 )
 from plotastrodata.analysis_utils import AstroData
 from plotastrodata.noise_utils import estimate_rms
-from plotastrodata.grid_utils import nearest_index as _nearest_index
+from plotastrodata.grid_utils import nearest_index
 from plotastrodata import _lazy_types as _types
 
 IndexOrArray = IntegerScalar | np.ndarray
@@ -116,8 +116,8 @@ def _reform_data(c: np.ndarray, v_in: np.ndarray | None,
                 '3D _reform_data() requires at least two v_in and v_org values.')
         dv_org = v_org[1] - v_org[0]
         dv_in = (v_in[1] - v_in[0]) * vskip
-        k0 = _nearest_index(v_org, v_in[0])
-        k1 = _nearest_index(v_org, v_in[-1])
+        k0 = nearest_index(v_org, v_in[0])
+        k1 = nearest_index(v_org, v_in[-1])
         if np.abs(dv_in - dv_org) / dv_org < 0.01:
             d = c
         else:
@@ -128,7 +128,7 @@ def _reform_data(c: np.ndarray, v_in: np.ndarray | None,
             n_valid = k1 - k0
             d = [None] * n_valid
             for k in range(n_valid):
-                k_tmp = _nearest_index(v_in, v_org[k])
+                k_tmp = nearest_index(v_in, v_org[k])
                 diffvel = np.abs(v_in[k_tmp] - v_org[k])
                 nearby = diffvel < dv_org * 0.5
                 d[k] = c[k_tmp] if nearby else c[0] * np.nan

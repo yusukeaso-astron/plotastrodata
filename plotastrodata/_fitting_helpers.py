@@ -6,7 +6,11 @@ from types import ModuleType
 import numpy as np
 
 from plotastrodata._type_utils import (
-    FloatInput, GaussianShape, IntegerScalar, RealSequence, _normalize_float,
+    FloatInput,
+    GaussianShape,
+    IntegerScalar,
+    RealSequence,
+    _normalize_float,
 )
 from plotastrodata._validation_utils import _require_integer
 

@@ -1,7 +1,8 @@
 """Resolve expensive annotation types only when runtime tools request them."""
 from typing import TYPE_CHECKING
 
-__all__ = ["FK4", "FK5", "RGI", "BaseCoordinateFrame", "Figure", "Axes", "Header"]
+__all__ = ["FK4", "FK5", "RGI", "BaseCoordinateFrame",
+           "Figure", "Axes", "Header"]
 
 if TYPE_CHECKING:
     from astropy.coordinates import FK4, FK5, BaseCoordinateFrame

@@ -312,7 +312,8 @@ use ``analysis_utils.AstroData``, ``fits_utils.Jy2K``,
 ``coord_utils.coord2xy``, ``fitting_utils.gaussfit1d`` and
 ``other_utils.close_figure``. Heavy dependencies are imported near their use.
 ``isdeg`` is defined in ``fits_utils``, where it checks FITS angular-unit strings.
-Grid helpers ``nearest_index`` and ``trim`` are defined in ``grid_utils``.
+Import ``nearest_index``, ``trim``, ``to4dim``, ``filled2d``, ``RGIxy``, and ``RGIxyv`` from
+``grid_utils``. The interpolation functions load SciPy when called.
 Validated configuration aliases are defined in ``_validated_types``,
 separately from plain types.
 

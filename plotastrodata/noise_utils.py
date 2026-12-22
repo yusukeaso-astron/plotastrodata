@@ -26,7 +26,6 @@ from plotastrodata._validation_utils import (
     _require_integer,
     _require_positive_real_scalar,
 )
-from plotastrodata.other_utils import close_figure
 
 
 class NoiseEstimationError(ValueError):
@@ -362,6 +361,8 @@ class Noise:
                 to False.
         """
         import matplotlib.pyplot as plt
+
+        from plotastrodata.other_utils import close_figure
 
         if not hasattr(self, 'model'):
             self.fit_histogram()

@@ -5,7 +5,9 @@ import numpy as np
 from astropy import units
 from astropy.io import fits
 
-from plotastrodata.grid_utils import trim
+from plotastrodata.coord_utils import coord2xy, xy2coord
+from plotastrodata.grid_utils import RGIxy, trim
+from plotastrodata.matrix_utils import dot2d
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -216,8 +218,6 @@ class FitsData:
         ra_deg = self.get_header('CRVAL1')
         dec_deg = self.get_header('CRVAL2')
         radesys = self.get_header('RADESYS')
-        from plotastrodata.coord_utils import xy2coord
-
         a = xy2coord([ra_deg, dec_deg])
         if radesys is not None:
             a = f'{radesys} {a}'
@@ -313,10 +313,6 @@ class FitsData:
         print(f'WCS rotation was found (CROTA2 = {crota2:f} deg).')
 
     def _rotate_cd(self) -> None:
-        from plotastrodata.coord_utils import coord2xy, xy2coord
-        from plotastrodata.matrix_utils import dot2d
-        from plotastrodata.other_utils import RGIxy
-
         h = self.header
         data = self.get_data()
         ic = len(self.x) // 2
@@ -351,8 +347,6 @@ class FitsData:
         if center is not None and not self.wcsrot:
             coordorg = self.get_center()
             if coordorg is not None:
-                from plotastrodata.coord_utils import coord2xy
-
                 cxy = coord2xy(center, coordorg)
         slabel = ['x', 'y']
 
