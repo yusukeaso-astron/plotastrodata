@@ -32,6 +32,13 @@ from plotastrodata._validation_utils import (
     _require_positive_real_scalar,
 )
 from plotastrodata.coord_utils import _getframe, coord2xy, rel2abs, xy2coord
+from plotastrodata.fitting_utils import (
+    EmceeCorner,
+    gaussfit1d,
+    gaussfit2d,
+    gaussian2d,
+    gaussian_deconvolve,
+)
 from plotastrodata.matrix_utils import Mfac, Mrot, dot2d
 from plotastrodata.noise_utils import estimate_ranges, estimate_rms
 from plotastrodata.grid_utils import (
@@ -612,8 +619,6 @@ class AstroData():
             best 2D model array (model), and the residual from the model
             (residual).
         """
-        from plotastrodata.fitting_utils import EmceeCorner
-
         d = self._fit_image(chan)
         if not _is_positive_real_scalar(self.sigma):
             raise ValueError('fit2d requires finite, positive scalar sigma.')
@@ -711,8 +716,6 @@ class AstroData():
         if any(v is None for v in self.beam):
             return {'deconvolved': None,
                     'deconvolution_status': 'missing_beam'}
-        from plotastrodata.fitting_utils import gaussian_deconvolve
-
         try:
             intrinsic = gaussian_deconvolve(shape, self.beam)
         except ValueError:
@@ -757,8 +760,6 @@ class AstroData():
             beam is used directly after swapxy; display flips need no angle
             correction. Invalid complete beam metadata raises ValueError.
         """
-        from plotastrodata.fitting_utils import gaussfit2d, gaussian2d
-
         self._validate_deconvolution_beam()
         z = self._fit_image(chan)
         if z.shape != (len(self.y), len(self.x)):
@@ -936,8 +937,6 @@ class AstroData():
                       ) -> dict[str, list[np.ndarray]]:
         if not gaussfit:
             return {}
-
-        from plotastrodata.fitting_utils import gaussfit1d
 
         gfitres = {}
         nprof = len(prof)

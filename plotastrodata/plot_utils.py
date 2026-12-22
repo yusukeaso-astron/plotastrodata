@@ -63,6 +63,7 @@ from plotastrodata.coord_utils import (
     get_sec,
     xy2coord,
 )
+from plotastrodata.fitting_utils import gaussian1d
 from plotastrodata.other_utils import close_figure
 
 
@@ -2126,9 +2127,6 @@ def plotprofile(coords: str | list[str] | tuple[str, ...]
                                    or any(not isinstance(v, types)
                                           for v in values)):
             raise ValueError(f'{name} must contain one valid entry per profile.')
-    if gaussfit:
-        from plotastrodata.fitting_utils import gaussian1d
-
     set_rcparams(20, 'w')
     fig, ax = _set_figax_plotprofile(fig, ax, nrows, ncols, nprof)
     for i in range(nprof):

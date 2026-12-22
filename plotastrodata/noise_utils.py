@@ -26,6 +26,7 @@ from plotastrodata._validation_utils import (
     _require_integer,
     _require_positive_real_scalar,
 )
+from plotastrodata.fitting_utils import EmceeCorner
 
 
 class NoiseEstimationError(ValueError):
@@ -312,8 +313,6 @@ class Noise:
             ``nburnin=0``. User-supplied keyword arguments override
             these values.
         """
-        from plotastrodata.fitting_utils import EmceeCorner
-
         _kw = {'nwalkersperdim': 4, 'nsteps': 200, 'nburnin': 0}
         _kw.update(kwargs)
         if not hasattr(self, 'hist'):

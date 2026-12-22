@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pickle
 from collections.abc import Callable
 from contextlib import nullcontext
 from functools import partial
@@ -150,8 +151,6 @@ class EmceeCorner():
                      ) -> ptemcee.Sampler | emcee.EnsembleSampler:
         """Create and run the sampler, then return it."""
         if ncores > 1:
-            import pickle
-
             try:
                 pickle.dumps(self.logl)
                 pickle.dumps(self.logp)

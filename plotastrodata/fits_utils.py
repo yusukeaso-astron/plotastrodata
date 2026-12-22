@@ -5,9 +5,11 @@ import numpy as np
 from astropy import units
 from astropy.io import fits
 
+from plotastrodata import const_utils as cu
 from plotastrodata.coord_utils import coord2xy, xy2coord
 from plotastrodata.grid_utils import RGIxy, trim
 from plotastrodata.matrix_utils import dot2d
+from plotastrodata.noise_utils import estimate_rms
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -392,8 +394,6 @@ class FitsData:
                     if freq == 0:
                         print('v is read as is, because restfreq=0.')
                     else:
-                        from plotastrodata import const_utils as cu
-
                         v = (1 - v / freq) * cu.c_kms - vsys
                 case 'm/s' | 'M/S':
                     print(f'{key}={cunitv} found.')
@@ -540,8 +540,6 @@ def fits2data(fitsimage: PathInput,
     fd.gen_data(Tb=Tb, log=log, drop=True, restfreq=restfreq)
     rms = None
     if sigma is not None:
-        from plotastrodata.noise_utils import estimate_rms
-
         rms = estimate_rms(fd.data, sigma)
     fd.gen_grid(center=center, dist=dist, restfreq=restfreq, vsys=vsys, pv=pv)
     fd.trim(pv=pv, **kwargs)
