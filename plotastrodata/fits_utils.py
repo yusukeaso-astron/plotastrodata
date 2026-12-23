@@ -506,7 +506,8 @@ class FitsData:
         h = self.get_header()
         # WCS rotation (Calabretta & Greisen 2002, Astronomy & Astrophysics, 395, 1077)
         self._read_cd()
-        gen_x, gen_y = self._get_genx_geny(center, dist)
+        # PV offsets do not require a sky reference, even with an explicit center.
+        gen_x, gen_y = self._get_genx_geny(None if pv else center, dist)
         if restfreq is None:
             restfreq = h.get('RESTFRQ')
             if restfreq is None:

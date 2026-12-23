@@ -785,6 +785,9 @@ class PlotAstroData(AstroFrame):
     reject booleans, floats, and arrays. Invalid layout or selection inputs
     raise ValueError before figures are created.
     """
+    # Resolve the center together with the velocity grid when both are needed.
+    _read_center_on_init = False
+
     fig: Figure | None
     figs: list[Figure]
     ax: np.ndarray
@@ -826,7 +829,9 @@ class PlotAstroData(AstroFrame):
         self._explicit_vmax = 'vmax' in kwargs
         internalfig = fig is None
         if self.fitsimage is not None and v is None:
-            _, _, v = self.read_grid(restfreq=restfreq)
+            _, _, v = self._read_grid(restfreq, set_center=True)
+        else:
+            self._read_default_center()
         v = _get_v(p=self, v=v, vskip=vskip)
         plan = _plan_panels(v, self.pv, channelnumber, nrows, ncols)
         if ax is not None and plan.nchan != 1:

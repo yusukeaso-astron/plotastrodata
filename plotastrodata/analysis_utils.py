@@ -2,7 +2,7 @@ import numbers
 import re
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Callable, Literal, TypedDict, TypeVar
+from typing import Any, Callable, ClassVar, Literal, TypedDict, TypeVar
 
 import numpy as np
 from pydantic import ConfigDict
@@ -1163,8 +1163,9 @@ class AstroFrame():
             0..
         center (str, optional): Central coordinate like '12h34m56.7s
             12d34m56.7s'. Defaults to None.
-        fitsimage (str or os.PathLike, optional): FITS file for the center
-            and ``read_grid()``. Defaults to None.
+        fitsimage (str or os.PathLike, optional): FITS file for ``read_grid()``.
+            Outside PV mode, its header supplies a missing sky center.
+            Defaults to None.
         rmax (float, optional): The x range is [-rmax, rmax]. The y
             range is [-rmax, rmax]. Defaults to 1e10.
         xmax (float, optional): The x range is [xmin, xmax]. Defaults to
@@ -1191,6 +1192,8 @@ class AstroFrame():
         quadrants (str, optional): '13' or '24'. Quadrants to take mean.
             None means not taking mean. Defaults to None.
     """
+    _read_center_on_init: ClassVar[bool] = True
+
     rmax: ValidatedFloat = 1e10
     xmax: ValidatedFloat | None = None
     xmin: ValidatedFloat | None = None
@@ -1244,7 +1247,11 @@ class AstroFrame():
         if self.quadrants is not None:
             self.Xlim = [0, self.rmax]
             self.Ylim = [0, min(self.vmax, -self.vmin)]
-        if self.fitsimage is not None and self.center is None:
+        if self._read_center_on_init:
+            self._read_default_center()
+
+    def _read_default_center(self) -> None:
+        if not self.pv and self.fitsimage is not None and self.center is None:
             from plotastrodata.fits_utils import FitsData
 
             with FitsData(self.fitsimage) as fd:
@@ -1319,7 +1326,7 @@ class AstroFrame():
             grid = fd.get_grid(center=d.center[i], dist=self.dist,
                                restfreq=d.restfreq[i], vsys=self.vsys,
                                pv=self.pv)
-            if fd.wcsrot:
+            if fd.wcsrot and not self.pv:
                 d.center[i] = fd.get_center()
             d.beam[i] = fd.get_beam(dist=self.dist)
             d.bunit[i] = fd.get_header('BUNIT')
@@ -1410,6 +1417,12 @@ class AstroFrame():
         Raises:
             ValueError: The frame has no fitsimage or the grid is invalid.
         """
+        return self._read_grid(restfreq, xskip, yskip, set_center=False)
+
+    def _read_grid(self, restfreq: FloatInput | None, xskip: IntegerScalar = 1,
+                   yskip: IntegerScalar = 1, *, set_center: bool
+                   ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+        """Optionally initialize the plot center from the same open header."""
         if self.fitsimage is None:
             raise ValueError('read_grid() requires a frame with fitsimage.')
         self._set_skips(xskip, yskip)
@@ -1427,10 +1440,14 @@ class AstroFrame():
             center = self.center
             if center is None and not self.pv:
                 center = fd.get_center()
+                if set_center:
+                    self.center = center
             grid = list(fd._grid_coordinates(center, self.dist, restfreq,
                                              self.vsys, self.pv))
             self._validate_data_grid(shape, grid, 0)
-            self._shift_center(grid, fd.get_center() if fd.wcsrot else center)
+            if not self.pv:
+                self._shift_center(grid,
+                                   fd.get_center() if fd.wcsrot else center)
         _, x, y, v = self._process_grid(grid)
         if self.quadrants is not None:
             if sum(n != 1 for n in shape) != 2:

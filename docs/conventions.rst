@@ -127,6 +127,9 @@ and ``(v, x)`` for position-velocity (PV) diagrams. Coordinate arrays must
 match the corresponding dimensions. Selecting ``channelnumber`` retains a
 singleton channel axis, ``(1, ny, nx)``, in the plotting data.
 
+In PV mode, ``AstroFrame`` and ``PlotAstroData`` skip sky-center detection.
+An explicit ``center`` is retained without shifting the PV offsets.
+
 To get the processed coordinates without loading image pixels or beam tables,
 set the frame's ``fitsimage`` and call ``read_grid()``::
 
