@@ -1322,10 +1322,11 @@ class AstroFrame():
                 d.center[i] = fd.get_center()
             if d.restfreq[i] is None:
                 d.restfreq[i] = self._get_restfreq(d.fitsheader[i])
-            d.data[i] = fd.get_data()
+            # WCS rotation during grid generation can replace the cached image.
             grid = fd.get_grid(center=d.center[i], dist=self.dist,
                                restfreq=d.restfreq[i], vsys=self.vsys,
                                pv=self.pv)
+            d.data[i] = fd.get_data()
             if fd.wcsrot and not self.pv:
                 d.center[i] = fd.get_center()
             d.beam[i] = fd.get_beam(dist=self.dist)

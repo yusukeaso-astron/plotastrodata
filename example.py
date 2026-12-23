@@ -9,12 +9,12 @@ data_dir = './example_data/'
 
 ################################################################################
 # 2D image
-d = AstroData(fitsimage=f'{data_dir}/test2D.fits', Tb=True, sigma=5e-3)
+d = AstroData(fitsimage=f'{data_dir}/test2D_2.fits', Tb=True, sigma=5e-3)
 f = AstroFrame(rmax=0.8, center='B1950 04h01m40.5705s +26d10m47.285s')
 f.read(d)
 p = pad(rmax=0.8, center='ICRS 04h04m43.07s 26d18m56.20s')
 p.add_color(**d.todict(), cblabel='Tb (K)')
-p.add_contour(fitsimage=f'{data_dir}/test2D_2.fits', colors='r', sigma=5e-3)
+p.add_contour(**d.todict(), colors='r')
 p.add_contour(fitsimage=f'{data_dir}/test2D.fits',
               xskip=2, yskip=2, sigma=5e-3)
 p.add_segment(ampfits=f'{data_dir}/test2Damp.fits',
