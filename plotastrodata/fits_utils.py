@@ -480,6 +480,10 @@ class FitsData:
         using sky coordinates. Degree-valued spatial grids are converted to
         arcseconds before distance scaling.
 
+        With a full spatial CD matrix, this method recenters the sky grid
+        and replaces the cached image with interpolated pixels. Call
+        get_grid() before get_data() to retrieve the corrected image.
+
         Args:
             center (str, optional): Center for the spatial grids.
                 Defaults to None.

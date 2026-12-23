@@ -51,6 +51,12 @@ add_beam always takes angles in the processed data frame, including explicitly
 supplied beams. Other user-supplied overlay angles retain the original-data
 convention above.
 
+# README policy
+
+Do not add sections or subsections to README.md unless the user explicitly
+requests a new section. Update existing sections and put detailed examples
+and usage notes in the appropriate documentation pages.
+
 # Manual documentation policy
 
 The local `main.tex` is the editable source for the PDF manual. Keep it

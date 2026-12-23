@@ -1164,7 +1164,8 @@ class AstroFrame():
         center (str, optional): Central coordinate like '12h34m56.7s
             12d34m56.7s'. Defaults to None.
         fitsimage (str or os.PathLike, optional): FITS file for ``read_grid()``.
-            Outside PV mode, its header supplies a missing sky center.
+            Outside PV mode, its original header supplies a missing sky
+            center. Use an unrotated file for this reference.
             Defaults to None.
         rmax (float, optional): The x range is [-rmax, rmax]. The y
             range is [-rmax, rmax]. Defaults to 1e10.
@@ -1556,6 +1557,11 @@ class AstroFrame():
         are filled, trimming and coordinate-frame changes are applied,
         and bookkeeping fields such as ``fitsimage``, ``fitsimage_org``,
         ``Tb``, ``cfactor``, ``sigma``, and ``dist`` are updated.
+        For a sky image with a full spatial CD matrix, the read recenters
+        the grid and interpolates the image onto it. With no frame center
+        or reference file, d.center gives the recentered sky position.
+        An explicit frame center sets the origin of the processed offsets.
+
         Multiple datasets must have matching processed coordinate grids
         (rtol=1e-7, atol=0). A mismatch raises ValueError;
         this operation mutates d in place.

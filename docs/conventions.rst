@@ -146,6 +146,27 @@ uses this header-only path to plan panels. The header dimensions are checked
 at this stage. Problems with the pixel data may only become apparent when
 a plotting layer or ``AstroFrame.read()`` loads the image.
 
+Use an unrotated FITS file for automatic sky-center detection. The frame
+and plot constructors use the original header reference position, which can
+differ from the image center after WCS rotation.
+
+For a rotated image, pass the file to ``AstroData``. With all four spatial
+CD matrix entries present, ``AstroFrame.read()`` recenters the grid and
+interpolates the pixels onto it. To use the resulting sky center, read
+without a frame center or reference file, then pass ``d.center`` to the plot::
+
+    from plotastrodata.analysis_utils import AstroData, AstroFrame
+    from plotastrodata.plot_utils import PlotAstroData
+
+    d = AstroData(fitsimage='example_data/test2D_2.fits', sigma=5e-3)
+    AstroFrame().read(d)
+    p = PlotAstroData(center=d.center)
+    p.add_color(**d.todict())
+
+If you know the desired sky position, supply it as ``center`` to both
+the frame and the plot. The :doc:`example` notebook demonstrates this
+with B1950 and ICRS coordinates. PV diagrams assume no spatial CD matrix.
+
 Spatial offsets are in arcseconds for ``dist=1``, or au when ``dist`` is the
 source distance in parsecs. Velocities are in km/s and rest frequencies in Hz.
 FITS writing converts spatial units back to degrees even without a sky center.
