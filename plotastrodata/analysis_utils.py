@@ -22,9 +22,6 @@ from plotastrodata._analysis_helpers import (
     _validate_moment_inputs,
     _validate_shared_grid,
 )
-from plotastrodata._analysis_helpers import (
-    _validate_moment_cube as _validate_moment_cube,
-)
 from plotastrodata._type_utils import (
     BeamInput,
     FloatInput,
