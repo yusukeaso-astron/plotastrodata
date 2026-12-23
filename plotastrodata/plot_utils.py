@@ -364,6 +364,27 @@ class Stretcher():
             return output[0], minima[0], maxima[0]
         return output, minima, maxima
 
+    def normalize_rgb(self, data: np.ndarray, i: int) -> np.ndarray:
+        """Stretch one RGB channel, preserving invalid pixels and precision."""
+        lo, hi = self._parameter('vmin', i), self._parameter('vmax', i)
+        if lo is not None and hi is not None and lo > hi:
+            raise ValueError('vmin must not exceed vmax.')
+        clipped = data if lo is None and hi is None else data.clip(lo, hi)
+        with np.errstate(invalid='ignore', divide='ignore', over='ignore'):
+            stretched = self.do(clipped, i)
+        valid = np.isfinite(data) & np.isfinite(stretched)
+        normalized = np.full(stretched.shape, np.nan,
+                             dtype=np.result_type(stretched.dtype, np.float32))
+        if np.any(valid):
+            low = np.min(stretched[valid]) if lo is None else self.do(lo, i)
+            high = np.max(stretched[valid]) if hi is None else self.do(hi, i)
+            if not np.isfinite(low) or not np.isfinite(high):
+                raise ValueError('RGB stretch bounds must be finite'
+                                 ' after transformation.')
+            normalized[valid] = ((stretched[valid] - low) / (high - low)
+                                 if high > low else 0)
+        return normalized
+
 
 @pydantic_dataclass(config=ConfigDict(arbitrary_types_allowed=True))
 class Beam():
@@ -687,30 +708,6 @@ def kwargs2instance(cls: type[T], kw: dict[str, Any]) -> T:
     for k in keys - exkeys:
         kw.pop(k, None)
     return cls(**tmp)
-
-
-def _normalize_rgb_channel(data: np.ndarray, st: Stretcher,
-                           i: int) -> np.ndarray:
-    """Stretch one RGB channel, preserving invalid pixels and array precision."""
-    lo, hi = st._parameter('vmin', i), st._parameter('vmax', i)
-    if lo is not None and hi is not None and lo > hi:
-        raise ValueError('vmin must not exceed vmax.')
-    clipped = data if lo is None and hi is None else data.clip(lo, hi)
-    with np.errstate(invalid='ignore', divide='ignore', over='ignore'):
-        stretched = st.do(clipped, i)
-    valid = np.isfinite(data) & np.isfinite(stretched)
-    normalized = np.full(stretched.shape, np.nan,
-                         dtype=np.result_type(stretched.dtype,
-                                              np.float32))
-    if np.any(valid):
-        low = np.min(stretched[valid]) if lo is None else st.do(lo, i)
-        high = np.max(stretched[valid]) if hi is None else st.do(hi, i)
-        if not np.isfinite(low) or not np.isfinite(high):
-            raise ValueError('RGB stretch bounds must be finite'
-                             ' after transformation.')
-        normalized[valid] = ((stretched[valid] - low) / (high - low)
-                             if high > low else 0)
-    return normalized
 
 
 class PlotAstroData(AstroFrame):
@@ -1599,10 +1596,8 @@ class PlotAstroData(AstroFrame):
         _kw.pop('vmax', None)
         if st.n != 3:
             raise ValueError('RGB stretch settings must contain three values.')
-        channels = []
-        for i, data in enumerate(c):
-            normalized = _normalize_rgb_channel(data, st, i)
-            channels.append(self.vskipfill(normalized, v))
+        channels = [self.vskipfill(st.normalize_rgb(data, i), v)
+                    for i, data in enumerate(c)]
         rgb = np.stack(channels, axis=-1)  # (channel, y, x, RGB)
         extent = [*_image_edges(x, 'x'), *_image_edges(y, 'y')]
         _kw.setdefault('origin', 'lower')
