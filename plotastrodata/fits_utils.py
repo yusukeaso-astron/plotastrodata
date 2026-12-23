@@ -33,7 +33,8 @@ def isdeg(s: Any) -> bool:
         bool: Whether the given string means degree.
     """
     if isinstance(s, str):
-        return s.strip() in ['deg', 'DEG', 'degree', 'DEGREE']
+        return s.strip() in ['deg', 'DEG', 'Deg',
+                             'degree', 'DEGREE', 'Degree']
     else:
         return False
 
@@ -609,6 +610,22 @@ def fits2data(fitsimage: PathInput,
         return fd.data, (fd.x, fd.y, fd.v), beam, bunit, rms
 
 
+def _prepare_fits_axes(header: dict[str, Any] | fits.Header, naxis: int) -> None:
+    """Fill missing axis types and units and normalize known unit spellings."""
+    ctypes = ('RA---SIN', 'DEC--SIN', 'FREQ')
+    units = ('deg', 'deg', 'Hz')
+    aliases = {'DEG': 'deg', 'Deg': 'deg', 'HZ': 'Hz', 'hz': 'Hz'}
+    for i in range(naxis):
+        header.setdefault(f'CTYPE{i+1}', ctypes[i])
+    for i in range(naxis):
+        key = f'CUNIT{i+1}'
+        old = header.setdefault(key, units[i]).strip()
+        if old in aliases:
+            standard = aliases[old]
+            header[key] = standard
+            print(f'{key}={old} has been changed to {key}={standard}.')
+
+
 def data2fits(d: np.ndarray, h: dict[str, Any] | fits.Header = {},
               templatefits: PathInput | None = None,
               fitsimage: str = 'test') -> None:
@@ -637,19 +654,7 @@ def data2fits(d: np.ndarray, h: dict[str, Any] | fits.Header = {},
         w.wcs.crpix = [0] * naxis
         w.wcs.crval = [0] * naxis
         w.wcs.cdelt = [1] * naxis
-    defaults = {'CTYPE': ['RA---SIN', 'DEC--SIN', 'FREQ'],
-                'CUNIT': ['deg', 'deg', 'Hz']}
-    for k, v in defaults.items():
-        for i in range(naxis):
-            _h.setdefault(f'{k}{i+1:d}', v[i])
-    othernames = {'deg': ['DEG', 'Deg'], 'Hz': ['HZ', 'hz']}
-    for i in range(naxis):
-        key = f'CUNIT{i+1}'
-        old = _h[key].strip()
-        for standard, NGlist in othernames.items():
-            if old in NGlist:
-                _h[key] = standard
-                print(f'{key}={old} has been changed to {key}={standard}.')
+    _prepare_fits_axes(_h, naxis)
     w.wcs.ctype = [_h[f'CTYPE{i+1}'] for i in range(naxis)]
     w.wcs.cunit = [_h[f'CUNIT{i+1}'] for i in range(naxis)]
     _h.setdefault('BUNIT', 'Jy/beam')
