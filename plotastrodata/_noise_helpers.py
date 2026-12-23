@@ -12,10 +12,12 @@ from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
     RealScalar,
-    _normalize_float)
+    _normalize_float,
+)
 from plotastrodata._validation_utils import (
     _is_uniform_spacing,
-    _require_positive_real_scalar)
+    _require_positive_real_scalar,
+)
 
 
 def _validate_range_inputs(data: np.ndarray, x: np.ndarray, y: np.ndarray,

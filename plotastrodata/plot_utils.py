@@ -12,22 +12,28 @@ from matplotlib.patches import Ellipse, Rectangle
 from pydantic import ConfigDict, Field, field_validator
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-if TYPE_CHECKING:
-    from plotly.graph_objs import Layout
-
+from plotastrodata._plot3d_helpers import (
+    _export_plot3d,
+    _plot_on_wall,
+    _plotly_values,
+    _prepare_surface_cube,
+    _surface_levels,
+    _surface_opacity,
+    _surface_traces,
+)
 from plotastrodata._plot_helpers import (
-    _overlay_values,
+    _create_panels,
+    _get_nij2ch,
+    _get_v,
+    _get_vskipfill,
     _image_edges,
     _log_limits,
-    _validate_colorbar,
-    _get_v,
-    _get_nij2ch,
-    _get_vskipfill,
+    _overlay_values,
     _plan_panels,
-    _create_panels,
-    _validate_figax,
-    _set_figax_plotprofile,
     _radec_ticks,
+    _set_figax_plotprofile,
+    _validate_colorbar,
+    _validate_figax,
 )
 from plotastrodata._type_utils import (
     FloatInput,
@@ -53,6 +59,9 @@ from plotastrodata.analysis_utils import AstroData, AstroFrame
 from plotastrodata.coord_utils import _getframe, coord2xy
 from plotastrodata.fitting_utils import gaussian1d
 from plotastrodata.other_utils import close_figure
+
+if TYPE_CHECKING:
+    from plotly.graph_objs import Layout
 
 
 plt.ioff()  # force to turn off interactive mode
@@ -2191,16 +2200,6 @@ def plot3d(levels: RealSequence = (3, 6, 12),
         return_data_layout=True (no file is written or opened).
         Otherwise, no return.
     """
-    from plotastrodata._plot3d_helpers import (
-        _surface_levels,
-        _surface_opacity,
-        _plotly_values,
-        _plot_on_wall,
-        _prepare_surface_cube,
-        _surface_traces,
-        _export_plot3d,
-    )
-
     levels = _surface_levels(levels)
     _surface_opacity(alpha)
     f = kwargs2instance(AstroFrame, kwargs)

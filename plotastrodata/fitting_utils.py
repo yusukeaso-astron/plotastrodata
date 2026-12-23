@@ -10,16 +10,16 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from plotastrodata import _lazy_types as _types
 from plotastrodata._fitting_helpers import (
-    _combine_gaussians,
-    _import_fitting_package,
-    _validate_mcmc_run,
-    _mcmc_seed,
-    _gaussian_log_likelihood,
     _bounded_log_probability,
     _check_GR,
+    _combine_gaussians,
+    _gaussian_log_likelihood,
+    _import_fitting_package,
+    _mcmc_seed,
+    _validate_mcmc_run,
 )
-from plotastrodata import _lazy_types as _types
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -29,7 +29,7 @@ from plotastrodata._type_utils import (
     _normalize_float,
 )
 from plotastrodata.matrix_utils import Mrot, dot2d
-
+from plotastrodata.other_utils import close_figure
 
 if TYPE_CHECKING:
     import emcee
@@ -338,8 +338,6 @@ class EmceeCorner():
             show (bool, optional): True means doing plt.show(). Defaults
                 to False.
         """
-        from plotastrodata.other_utils import close_figure
-
         corner = _import_fitting_package("corner")
         if labels is None:
             labels = [f'Par {i:d}' for i in range(self.dim)]
@@ -378,8 +376,6 @@ class EmceeCorner():
                 to False.
         """
         import matplotlib.pyplot as plt
-
-        from plotastrodata.other_utils import close_figure
 
         if labels is None:
             labels = [f'Par {i:d}' for i in range(self.dim)]
@@ -567,8 +563,6 @@ class EmceeCorner():
                 Defaults to [exp(-0.5*3^2), exp(-0.5*2^2), exp(-0.5*1^2)].
         """
         import matplotlib.pyplot as plt
-
-        from plotastrodata.other_utils import close_figure
 
         if labels is None:
             labels = [f'Par {i:d}' for i in self.arrdim]

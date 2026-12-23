@@ -6,12 +6,12 @@ from typing import Any
 import numpy as np
 
 from plotastrodata._noise_helpers import (
-    _uniform_bin_width,
-    _median_scale,
-    _multiply_pb,
     _estimate_ranges,
     _get_minarea_margin,
     _get_valid_radius,
+    _median_scale,
+    _multiply_pb,
+    _uniform_bin_width,
     _validate_range_inputs,
 )
 from plotastrodata._type_utils import (
@@ -27,6 +27,7 @@ from plotastrodata._validation_utils import (
     _require_positive_real_scalar,
 )
 from plotastrodata.fitting_utils import EmceeCorner
+from plotastrodata.other_utils import close_figure
 
 
 class NoiseEstimationError(ValueError):
@@ -364,8 +365,6 @@ class Noise:
                 to False.
         """
         import matplotlib.pyplot as plt
-
-        from plotastrodata.other_utils import close_figure
 
         if not hasattr(self, 'model'):
             self.fit_histogram()

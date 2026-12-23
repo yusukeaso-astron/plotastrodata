@@ -9,8 +9,11 @@ import warnings
 from dataclasses import dataclass
 from typing import Any, Callable, Literal
 
+import matplotlib as mpl
+import matplotlib.pyplot as plt
 import numpy as np
 
+from plotastrodata import _lazy_types as _types
 from plotastrodata._type_utils import (
     FloatInput,
     IntegerScalar,
@@ -33,7 +36,6 @@ from plotastrodata.coord_utils import (
     xy2coord,
 )
 from plotastrodata.grid_utils import nearest_index
-from plotastrodata import _lazy_types as _types
 
 IndexOrArray = IntegerScalar | np.ndarray
 
@@ -263,8 +265,6 @@ def _create_panels(plan: _PanelLayout, fig: _types.Figure | None, ax: _types.Axe
                    ) -> tuple[list[_types.Figure], np.ndarray]:
     """Create shared axes and velocity labels, or reuse a supplied single panel.
     """
-    import matplotlib.pyplot as plt
-
     internalfig = fig is None
     internalax = ax is None
     nrows, ncols = plan.nrows, plan.ncols
@@ -325,8 +325,6 @@ def _set_figax_plotprofile(fig: _types.Figure | None, ax: _types.Axes | None,
             raise ValueError('An external fig/ax pair supports'
                              ' only one profile.')
         return fig, np.array([ax], dtype=object)
-    import matplotlib.pyplot as plt
-
     fig = plt.figure(figsize=(6 * ncols, 3 * nrows))
     axes = np.empty(nprof, dtype=object)
     for i in range(nprof):
@@ -495,8 +493,6 @@ def _validate_colorbar(cbformat: str, cbticks: RealSequence | None,
                        | np.ndarray | None, cblocation: str
                        ) -> np.ndarray | None:
     """Validate enabled colorbar options and prepare explicit tick positions."""
-    import matplotlib as mpl
-
     if cblocation not in ('left', 'right', 'top', 'bottom'):
         raise ValueError('cblocation must be left, right,'
                          ' top, or bottom.')

@@ -7,10 +7,6 @@ from astropy import units
 from astropy.io import fits
 
 from plotastrodata import const_utils as cu
-from plotastrodata.coord_utils import coord2xy, xy2coord
-from plotastrodata.grid_utils import RGIxy, trim
-from plotastrodata.matrix_utils import dot2d
-from plotastrodata.noise_utils import estimate_rms
 from plotastrodata._type_utils import (
     FloatInput,
     FloatScalar,
@@ -21,6 +17,10 @@ from plotastrodata._validation_utils import (
     _is_positive_real_scalar,
     _require_positive_real_scalar,
 )
+from plotastrodata.coord_utils import coord2xy, xy2coord
+from plotastrodata.grid_utils import RGIxy, trim
+from plotastrodata.matrix_utils import dot2d
+from plotastrodata.noise_utils import estimate_rms
 
 
 def isdeg(s: Any) -> bool:

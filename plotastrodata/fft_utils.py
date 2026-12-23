@@ -9,6 +9,7 @@ from plotastrodata._type_utils import (
     _normalize_float,
 )
 from plotastrodata._validation_utils import _require_integer
+from plotastrodata.other_utils import close_figure
 
 
 def shiftphase(F: np.ndarray, u: np.ndarray,
@@ -448,8 +449,6 @@ def fftfits(fitsimage: PathInput,
     u, v = u * lam, v * lam
     if savefig is not None or show:
         import matplotlib.pyplot as plt
-
-        from plotastrodata.other_utils import close_figure
 
         fig, ax = plt.subplots(2, 2, figsize=(10, 8))
         m = ax[0, 0].pcolormesh(u, v, np.real(F), cmap='jet')
