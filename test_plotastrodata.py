@@ -60,7 +60,7 @@ pnglist = glob.glob('./example_data/output_expected/*.png')
 for file in pnglist:
     expected = file
     output = file.replace('/output_expected/', '/output/')
-    tolerance = 0.7
+    tolerance = 0.5
     res, diff = images_are_close(output, expected, tolerance=tolerance)
     reslist.append(res)
     difflist.append(diff)

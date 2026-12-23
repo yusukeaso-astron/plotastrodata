@@ -178,6 +178,20 @@ with color and contour maps. RGB and 3D coordinate grids compare their
 intervals with the first interval, using ``rtol=1e-5, atol=0``; descending
 coordinates are allowed.
 
+``PlotAstroData.add_rgb`` normalizes the red, green and blue arrays separately.
+To inspect one channel, pass its array and required zero-based index to
+``Stretcher.normalize_rgb(data, i)``. For example, to compare the same image
+under three different upper limits::
+
+    from plotastrodata.plot_utils import Stretcher
+
+    st = Stretcher(stretch=["linear"] * 3, vmin=0, vmax=[1, 2, 4])
+    red, green, blue = [st.normalize_rgb(image, i) for i in range(3)]
+
+Missing limits use the finite extrema after stretching. Equal limits map
+valid pixels to zero. A nonfinite input or stretch result becomes NaN.
+The output retains the input shape and the source array is unchanged.
+
 ``add_scalebar`` requires a finite positive ``length`` in horizontal data-axis
 units. PV diagrams do not support scalebars, regions, lines, arrows, or segment
 maps. Relative markers and text remain available.
@@ -350,21 +364,26 @@ Import locations
 Import functions and classes from the modules that define them. For example,
 use ``analysis_utils.AstroData``, ``fits_utils.Jy2K``,
 ``coord_utils.coord2xy``, ``fitting_utils.gaussfit1d`` and
-``other_utils.close_figure``. Heavy dependencies are imported near their use.
+``other_utils.close_figure``. Importing ``analysis_utils`` does not load
+Matplotlib. The ``close_figure`` function loads pyplot when called.
 ``isdeg`` is defined in ``fits_utils``, where it checks FITS angular-unit strings.
 Import ``nearest_index``, ``trim``, ``to4dim``, ``filled2d``, ``RGIxy``, and ``RGIxyv`` from
 ``grid_utils``. The interpolation functions load SciPy when called.
 Validated configuration aliases are defined in ``_validated_types``,
 separately from plain types.
 
+``analysis_utils`` exposes ``AstroData``, ``AstroFrame`` and ``quadrantmean``.
+Its private ``_analysis_helpers`` module validates moment inputs and shared
+grids and prepares positions, profile ellipses and per-dataset values.
+
 ``_plot_helpers`` handles figure and axes validation, profile layouts,
 R.A./Dec. ticks, and channel-map preparation with ``_reform_grid`` and
 ``_reform_data``.
 Both 2D and 3D plotting validate noise levels with
 ``_validation_utils._require_positive_real_scalar``.
-Public plotting entry points remain in ``plot_utils``. Calling ``plot3d``
-loads ``_plot3d_helpers`` for surface construction and HTML export.
-Plotly and scikit-image are imported after initial input validation.
+Importing ``plot_utils`` loads Matplotlib and both plotting helper modules,
+including ``_plot3d_helpers`` for surface construction and HTML export.
+Only ``plot3d`` loads Plotly and scikit-image, after initial input validation.
 Private sampler callbacks, convergence calculations and Gaussian-shape calculations live in
 ``_fitting_helpers``; ``EmceeCorner`` and ``logp`` are in ``fitting_utils``.
 Private histogram validation, robust noise scaling, primary-beam multiplication

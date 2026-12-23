@@ -100,6 +100,26 @@ PB correction. The array-based function is `noise_utils.estimate_ranges`,
 with the same `pbcor` option and optional `sigma`. Here, `rmax` is a symmetric
 spatial half-width; 2D images return `None` for both velocity limits.
 
+## Reading grids and preparing RGB channels
+
+To inspect a cube's coordinates without loading pixels or beam tables, read
+the grid from its FITS header. The returned axes follow the frame's limits,
+axis order and sampling.
+
+```python
+from plotastrodata.analysis_utils import AstroFrame
+
+frame = AstroFrame(fitsimage="cube.fits")
+x, y, v = frame.read_grid(xskip=2, yskip=2)
+```
+
+For repeated access to a file, use `with FitsData("cube.fits") as fd:` from
+`plotastrodata.fits_utils`. The getters share one open file until the context exits.
+
+`PlotAstroData.add_rgb` normalizes each channel automatically. To inspect one
+channel before plotting, use `Stretcher.normalize_rgb(data, i)` from
+`plotastrodata.plot_utils`. Pass 0 for red, 1 for green or 2 for blue.
+
 ## Requirement
 
 The fitting libraries below are installed by default, but imported only when

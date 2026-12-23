@@ -55,6 +55,8 @@ convention above.
 
 The local `main.tex` is the editable source for the PDF manual. Keep it
 consistent with relevant documentation updates even though it is Git-ignored.
+The user regenerates the PDF from `main.tex`. Leave the PDF file unchanged
+unless the user explicitly requests a PDF update.
 
 Do not mention `main.tex`, its Git-ignore status, or the local PDF regeneration
 workflow in public documentation, including the README, Read the Docs sources,

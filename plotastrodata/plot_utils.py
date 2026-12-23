@@ -365,7 +365,18 @@ class Stretcher():
         return output, minima, maxima
 
     def normalize_rgb(self, data: np.ndarray, i: int) -> np.ndarray:
-        """Stretch one RGB channel, preserving invalid pixels and precision."""
+        """Clip, stretch and normalize one RGB channel without changing the input.
+
+        Args:
+            data (np.ndarray): Image or cube for a single channel.
+            i (int): Index into the stretch settings (0 red, 1 green, 2 blue).
+
+        Returns:
+            np.ndarray: Same shape as the input, with a floating dtype at
+            least as precise as float32. Missing bounds use the finite
+            stretched extrema. Equal bounds map valid pixels to zero.
+            Nonfinite input or stretched values produce NaN.
+        """
         lo, hi = self._parameter('vmin', i), self._parameter('vmax', i)
         if lo is not None and hi is not None and lo > hi:
             raise ValueError('vmin must not exceed vmax.')
