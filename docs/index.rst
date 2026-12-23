@@ -10,6 +10,10 @@ plotastrodata is a tool for astronomers to create figures from FITS files and pe
 
 Python 3.11 and newer are supported.
 
+plotastrodata is licensed under the
+`GNU General Public License <https://www.gnu.org/licenses/gpl-3.0.html>`_,
+version 3 or, at your option, any later version (``GPL-3.0-or-later``).
+
 Installation
 ------------
 
