@@ -45,5 +45,5 @@ jobs:
           python -c "import sys; print(sys.version); assert '.'.join(map(str, sys.version_info[:2])) == '${{ matrix.python-version }}'"
           conda list
 
-      - name: Test full example image comparisons
-        run: python -m pytest -q test_plotastrodata.py
+      - name: Run tests
+        run: python -m pytest -q tests/
