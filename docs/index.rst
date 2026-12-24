@@ -46,7 +46,7 @@ Contents
    fitting
    script_generation
    plotastrodata
-   example
+   gallery
    manual
 
 
