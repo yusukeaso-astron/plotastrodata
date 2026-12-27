@@ -222,6 +222,21 @@ maps. Relative markers and text remain available.
 ``add_segment`` uses a dimensionless quiver scale relative to the displayed
 x pixel spacing; see its API description for amplitude normalization.
 
+Using ``with`` is optional for ``PlotAstroData``. A successful ``savefig()``
+already closes all figures the instance created. If you skip saving, you
+can call ``p.close()`` yourself. Otherwise, Matplotlib may keep those figures
+open even after ``p`` goes out of scope.
+
+In a loop, use ``with`` to close every page at the end of each iteration,
+even if plotting or saving raises an exception::
+
+    with PlotAstroData(fitsimage='image.fits', rmax=5) as p:
+        p.add_color(fitsimage='image.fits')
+        p.savefig('image.png')
+
+Figures you supply yourself stay open after ``savefig()``, ``close()``, and
+block exit.
+
 Supply both ``fig`` and ``ax`` to ``PlotAstroData``, or omit both. Supplied
 axes support one panel on one page. In an animation, clear the figure (including
 colorbar axes), create a new axes, and pass the pair for each frame, as in the
@@ -293,8 +308,12 @@ sizes override explicit ``bmaj``/``bmin``; otherwise available pixel-size
 metadata supplies a fallback beam area. This beam precedence is independent
 of the frequency precedence.
 
-Each ``FitsData`` instance opens one HDU list on its first read and shares it
-across getters. Use a context manager to close the file even if a read fails::
+Using ``with`` is optional for ``FitsData``. The first read opens the FITS file,
+and subsequent reads share the same HDU list. You can call ``fd.close()``
+yourself or leave cleanup to garbage collection, whose timing can vary.
+
+When reading many files, use ``with`` to close each HDU list as soon as the
+block ends, even if a read raises an exception::
 
     from plotastrodata.fits_utils import FitsData
 
@@ -303,8 +322,7 @@ across getters. Use a context manager to close the file even if a read fails::
         data = fd.get_data()
         beam = fd.get_beam()
 
-You can also call ``fd.close()`` explicitly. Otherwise, garbage collection
-closes the file. Closing releases the cached image and retains metadata.
+Closing releases the cached image and retains metadata.
 The next request that needs the file reopens it. Arrays you already hold
 remain usable and may keep a memory mapping alive until released.
 

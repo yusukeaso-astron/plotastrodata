@@ -119,9 +119,11 @@ class FitsData:
     check for a BEAMS table without loading image pixels. Data requests
     load the primary image without reading a beam table.
 
-    The first read opens one shared HDUList. Use ``with FitsData(path) as fd:``
-    or call ``close()`` for prompt cleanup. Otherwise the HDUList is closed
-    when this instance is garbage collected.
+    The first read opens one shared HDUList. Using ``with`` is optional.
+    Call ``close()`` yourself or let garbage collection close the HDUList
+    when the instance is collected. When processing many files,
+    ``with FitsData(path) as fd:`` closes each HDUList promptly on block
+    exit, even if a read raises an exception.
 
     Args:
         fitsimage (str or os.PathLike): Input FITS file name.

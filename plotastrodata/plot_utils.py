@@ -724,6 +724,12 @@ def kwargs2instance(cls: type[T], kw: dict[str, Any]) -> T:
 class PlotAstroData(AstroFrame):
     """Make a figure from 2D/3D FITS files or 2D/3D arrays.
 
+    Using ``with`` is optional. A successful ``savefig()`` closes all figures
+    created by this instance. Call ``close()`` to close them without saving.
+    In a loop, ``with PlotAstroData(...) as p:`` prevents open figures from
+    accumulating by closing every page on exit, even if plotting or saving
+    raises an exception. Caller-supplied figures stay open.
+
     Basic rules ---
     For 3D data, a 1D velocity array or a FITS file with a velocity axis
     must be given to set up channels in each page.
@@ -1766,13 +1772,25 @@ class PlotAstroData(AstroFrame):
                          xticksminor, yticksminor, grid)
         self._set_axis_shared(pa2=pa2, title=title)
 
+    def __enter__(self) -> 'PlotAstroData':
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Close all internally created figures. Repeated calls are safe."""
+        if self.fig is None:
+            for fig in self.figs:
+                plt.close(fig)
+
     def savefig(self, filename: PathInput | None = None,
                 show: bool = False, **kwargs: Any) -> None:
         """Use savefig of matplotlib.
 
         If ``filename`` is provided, existing files with the same name
         are overwritten by Matplotlib. After optional saving/showing,
-        figures managed by this instance are closed. Multiple pages receive
+        only internally created figures are closed. Multiple pages receive
         _0, _1, ... before the final filename suffix (or appended when no
         suffix is present). Matplotlib chooses the default format for filenames
         without an extension. transparent=False preserves an opaque background.
@@ -1802,8 +1820,7 @@ class PlotAstroData(AstroFrame):
                 fig.savefig(fname, **_kw)
         if show:
             plt.show()
-        for fig in self.figs:
-            plt.close(fig)
+        self.close()
 
     def get_figax(self) -> tuple[Figure, Axes]:
         """Return the figure and axes for a single-panel plot.
