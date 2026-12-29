@@ -349,8 +349,13 @@ print(cu.M_sun)
 print(cu.centi)
 
 ################################################################################
-from plotastrodata.ext_utils import BnuT, JnuT
+from plotastrodata.ext_utils import BnuT, BnuT_inverse, JnuT, JnuT_inverse
 
 
-print(BnuT(T=30, nu=230e9))
-print(JnuT(T=30, nu=230e9))
+nu = 230e9  # Hz
+intensity = BnuT(T=30, nu=nu)
+Tb = JnuT(T=30, nu=nu)
+print(intensity)  # about 4.03e-16 W m^-2 Hz^-1 sr^-1
+print(Tb)         # about 24.82 K
+print(BnuT_inverse(intensity, nu=nu))  # 30 K
+print(JnuT_inverse(Tb, nu=nu))         # 30 K

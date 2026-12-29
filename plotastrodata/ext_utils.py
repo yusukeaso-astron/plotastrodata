@@ -53,7 +53,7 @@ def runpython(filename: str, check: bool = True,
 def BnuT(T: FloatInput | np.ndarray = 30,
          nu: FloatInput | np.ndarray = 230e9
          ) -> FloatScalar | np.ndarray:
-    """Planck function.
+    """Compute the specific intensity of a blackbody at temperature T.
 
     Args:
         T (float or np.floating or np.ndarray, optional): Temperature in the
@@ -62,7 +62,8 @@ def BnuT(T: FloatInput | np.ndarray = 30,
             unit of Hz. Defaults to 230e9.
 
     Returns:
-        float or np.longdouble or np.ndarray: Planck function in SI units.
+        float or np.longdouble or np.ndarray: Specific intensity in
+            W m^-2 Hz^-1 sr^-1.
             Ordinary scalar results are Python floats; extended-precision
             scalars and computed array dtypes are preserved. Array inputs,
             including zero-dimensional arrays, produce arrays.
@@ -108,7 +109,7 @@ def BnuT_inverse(intensity: FloatInput | np.ndarray,
 def JnuT(T: FloatInput | np.ndarray = 30,
          nu: FloatInput | np.ndarray = 230e9
          ) -> FloatScalar | np.ndarray:
-    """Brightness temperature from the Planck function.
+    """Compute the Rayleigh-Jeans brightness temperature of a blackbody.
 
     Args:
         T (float or np.floating or np.ndarray, optional): Temperature in the
