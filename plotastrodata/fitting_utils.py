@@ -194,7 +194,8 @@ class EmceeCorner():
                     self._random.set_state(sampler.random_state)
         return sampler
 
-    def _get_samples(self, sampler: Any, nburnin: int,
+    @staticmethod
+    def _get_samples(sampler: Any, nburnin: int,
                      pt: bool) -> np.ndarray:
         """Extract post-burn-in samples from sampler chain."""
         if pt:
@@ -203,7 +204,8 @@ class EmceeCorner():
         else:
             return sampler.get_chain(discard=nburnin)  # steps, walkers, dim
 
-    def _get_lnp_popt(self, sampler: Any, pt: bool, nburnin: int,
+    @staticmethod
+    def _get_lnp_popt(sampler: Any, pt: bool, nburnin: int,
                       ) -> tuple[np.ndarray, np.ndarray]:
         """Get log probabilities and best-fit parameters from sampler.
         """

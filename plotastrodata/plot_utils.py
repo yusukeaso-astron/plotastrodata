@@ -626,7 +626,8 @@ class PlotAxes2D():
                 ticks = getattr(ax, f'get_{axis}ticks')()
                 setattr(self, ticks_attr, ticks)
 
-    def _make_ticks(self, ticks: RealSequence, ticksminor: int
+    @staticmethod
+    def _make_ticks(ticks: RealSequence, ticksminor: int
                     ) -> np.ndarray:
         if len(ticks) < 2:
             raise ValueError('Minor subdivisions require at least'
