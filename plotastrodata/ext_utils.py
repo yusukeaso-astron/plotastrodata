@@ -69,15 +69,46 @@ def BnuT(T: FloatInput | np.ndarray = 30,
     """
     from plotastrodata import const_utils as cu
 
-    result = 2 * cu.h * nu**3 / cu.c**2 / np.expm1(cu.h * nu / cu.k_B / T)
+    intensity = 2 * cu.h * nu**3 / cu.c**2 / np.expm1(cu.h * nu / cu.k_B / T)
     array_output = isinstance(T, np.ndarray) or isinstance(nu, np.ndarray)
-    return _normalize_float(result, force_float=True, array_output=array_output)
+    return _normalize_float(intensity, force_float=True,
+                            array_output=array_output)
+
+
+def BnuT_inverse(intensity: FloatInput | np.ndarray,
+                 nu: FloatInput | np.ndarray = 230e9
+                 ) -> FloatScalar | np.ndarray:
+    """Recover the blackbody temperature from the specific intensity.
+
+    Args:
+        intensity (float or np.floating or np.ndarray): Specific intensity
+            in W m^-2 Hz^-1 sr^-1, as returned by BnuT.
+        nu (float or np.floating or np.ndarray, optional): Positive frequency
+            in Hz. Defaults to 230e9.
+
+    Returns:
+        float or np.longdouble or np.ndarray: Temperature in K. Zero
+        intensity gives 0 K and negative intensity gives NaN. Ordinary
+        scalar results are Python floats. Extended-precision scalars and
+        computed array dtypes are preserved. Array inputs, including
+        zero-dimensional arrays, produce arrays.
+    """
+    from plotastrodata import const_utils as cu
+
+    hnu = cu.h * nu
+    prefactor = 2 * hnu * (nu / cu.c)**2
+    with np.errstate(divide='ignore'):
+        ratio = prefactor / np.abs(intensity)
+        T = (hnu / cu.k_B) / np.log1p(ratio)
+    T = np.where(intensity < 0, np.nan, T)
+    array_output = isinstance(intensity, np.ndarray) or isinstance(nu, np.ndarray)
+    return _normalize_float(T, force_float=True, array_output=array_output)
 
 
 def JnuT(T: FloatInput | np.ndarray = 30,
          nu: FloatInput | np.ndarray = 230e9
          ) -> FloatScalar | np.ndarray:
-    """Brightness templerature from the Planck function.
+    """Brightness temperature from the Planck function.
 
     Args:
         T (float or np.floating or np.ndarray, optional): Temperature in the
@@ -93,9 +124,37 @@ def JnuT(T: FloatInput | np.ndarray = 30,
     """
     from plotastrodata import const_utils as cu
 
-    result = cu.h * nu / cu.k_B / np.expm1(cu.h * nu / cu.k_B / T)
+    Tb = cu.h * nu / cu.k_B / np.expm1(cu.h * nu / cu.k_B / T)
     array_output = isinstance(T, np.ndarray) or isinstance(nu, np.ndarray)
-    return _normalize_float(result, force_float=True, array_output=array_output)
+    return _normalize_float(Tb, force_float=True, array_output=array_output)
+
+
+def JnuT_inverse(Tb: FloatInput | np.ndarray,
+                 nu: FloatInput | np.ndarray = 230e9
+                 ) -> FloatScalar | np.ndarray:
+    """Recover the blackbody temperature from the brightness temperature.
+
+    Args:
+        Tb (float or np.floating or np.ndarray): Rayleigh-Jeans brightness
+            temperature in K, as returned by JnuT.
+        nu (float or np.floating or np.ndarray, optional): Positive frequency
+            in Hz. Defaults to 230e9.
+
+    Returns:
+        float or np.longdouble or np.ndarray: Temperature in K. Zero
+        brightness gives 0 K and negative brightness gives NaN. Ordinary
+        scalar results are Python floats. Extended-precision scalars and
+        computed array dtypes are preserved. Array inputs, including
+        zero-dimensional arrays, produce arrays.
+    """
+    from plotastrodata import const_utils as cu
+
+    Tnu = cu.h * nu / cu.k_B
+    with np.errstate(divide='ignore'):
+        T = Tnu / np.log1p(Tnu / np.abs(Tb))
+    T = np.where(Tb < 0, np.nan, T)
+    array_output = isinstance(Tb, np.ndarray) or isinstance(nu, np.ndarray)
+    return _normalize_float(T, force_float=True, array_output=array_output)
 
 
 def costaper(shape: tuple[IntegerScalar, ...],
