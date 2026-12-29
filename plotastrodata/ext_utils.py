@@ -69,7 +69,7 @@ def BnuT(T: FloatInput | np.ndarray = 30,
     """
     from plotastrodata import const_utils as cu
 
-    result = 2 * cu.h * nu**3 / cu.c**2 / (np.exp(cu.h * nu / cu.k_B / T) - 1)
+    result = 2 * cu.h * nu**3 / cu.c**2 / np.expm1(cu.h * nu / cu.k_B / T)
     array_output = isinstance(T, np.ndarray) or isinstance(nu, np.ndarray)
     return _normalize_float(result, force_float=True, array_output=array_output)
 
@@ -93,7 +93,7 @@ def JnuT(T: FloatInput | np.ndarray = 30,
     """
     from plotastrodata import const_utils as cu
 
-    result = cu.h * nu / cu.k_B / (np.exp(cu.h * nu / cu.k_B / T) - 1)
+    result = cu.h * nu / cu.k_B / np.expm1(cu.h * nu / cu.k_B / T)
     array_output = isinstance(T, np.ndarray) or isinstance(nu, np.ndarray)
     return _normalize_float(result, force_float=True, array_output=array_output)
 
