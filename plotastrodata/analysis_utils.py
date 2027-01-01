@@ -446,10 +446,12 @@ class AstroData():
             alpha = (np.dot(a, a) + np.dot(b, b)) / 2
             beta = np.dot(a, b)
             gamma = (np.dot(a, a) - np.dot(b, b)) / 2
-            bpa_new = np.arctan(beta / gamma) / 2 * np.degrees(1)
-            if beta * bpa_new >= 0:
-                bpa_new += 90
-            Det = np.sqrt(beta**2 + gamma**2)
+            # The major axis is the eigenvector of the smaller eigenvalue
+            # of the inverse squared-width matrix. Its doubled angle has
+            # cosine/sine proportional to (-gamma, -beta).
+            Det = np.hypot(beta, gamma)
+            bpa_new = (bpa if Det == 0
+                       else np.degrees(np.arctan2(-beta, -gamma)) / 2)
             bmaj_new = 1 / np.sqrt(alpha - Det)
             bmin_new = 1 / np.sqrt(alpha + Det)
             self.beam = np.array([bmaj_new, bmin_new, bpa_new])
