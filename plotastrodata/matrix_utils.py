@@ -41,6 +41,24 @@ def dot2d(M: np.ndarray | list[list[float]] = [[1, 0], [0, 1]],
     Returns:
         np.ndarray: The 2D vector after the matrix multiplied.
     """
+    if (type(M) is np.ndarray and M.shape == (2, 2)
+            and M.dtype == np.float64 and M.flags.c_contiguous
+            and ((type(a) in (list, tuple) and len(a) == 2)
+                 or (type(a) is np.ndarray and a.ndim >= 2
+                     and a.shape[0] == 2))):
+        ax, ay = a
+        if (type(ax) is np.ndarray and type(ay) is np.ndarray
+                and ax.shape == ay.shape and ax.size >= 65_536
+                and ax.dtype == ay.dtype == np.float64
+                and ax.flags.c_contiguous and ay.flags.c_contiguous):
+            result = np.empty((2, *ax.shape), dtype=np.float64)
+            scratch = np.empty_like(ax)
+            for i in range(2):
+                np.multiply(M[i, 0], ax, out=result[i])
+                np.multiply(M[i, 1], ay, out=scratch)
+                np.add(result[i], scratch, out=result[i])
+            return result
+
     x = M[0][0] * np.asarray(a[0]) + M[0][1] * np.asarray(a[1])
     y = M[1][0] * np.asarray(a[0]) + M[1][1] * np.asarray(a[1])
     return np.array([x, y])
