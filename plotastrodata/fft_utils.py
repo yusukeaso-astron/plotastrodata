@@ -136,10 +136,15 @@ def _ifft_xsize(nfreq: int, u: np.ndarray | None, dx: float,
         return int(nx)
     if not rfft:
         return nfreq
+    nx_even = 2 * (nfreq - 1)
     if u is None:
-        return 2 * (nfreq - 1)
-    return (2 * (nfreq - 1) if np.isclose(u[-1], 1 / (2 * dx))
-            else 2 * (nfreq - 1) + 1)
+        return nx_even
+    nx_odd = nx_even + 1
+    # The final rFFT bin is k / (nx * dx), where k = nfreq - 1.
+    # Compare dimensionless endpoints so re-scaling dx cannot change parity.
+    endpoint = u[-1] * dx
+    return (nx_even if abs(endpoint - 0.5) <=
+            abs(endpoint - (nfreq - 1) / nx_odd) else nx_odd)
 
 
 def ifftcentering(F: np.ndarray, u: np.ndarray | None = None,
