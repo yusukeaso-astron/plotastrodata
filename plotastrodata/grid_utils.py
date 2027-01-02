@@ -4,22 +4,27 @@ from typing import Any
 import numpy as np
 
 from plotastrodata import _lazy_types as _types
-from plotastrodata._type_utils import IntegerScalar
+from plotastrodata._type_utils import IntegerScalar, RealScalar
 from plotastrodata._validation_utils import _require_integer
 
 
-def nearest_index(arr: np.ndarray, x: float = 0) -> int:
-    """Get the index of the input arrary that gives a value nearest to
-    the given value x. np.searchsorted() does not work with a descending
-    array.
+def nearest_index(arr: np.ndarray, x: RealScalar = 0) -> int:
+    """Get the index of the array value nearest to x.
+
+    Ascending and descending arrays are supported. Ties select the first
+    occurrence in array order.
 
     Args:
         arr (np.ndarray): Sorted array.
-        x (float, optional): Value to approach. Defaults to 0.
+        x (RealScalar, optional): Value to approach. Defaults to 0.
 
     Returns:
         int: The index that gives a value nearest to x.
     """
+    if (isinstance(x, (int, np.integer)) and isinstance(arr, np.ndarray)
+            and arr.dtype.kind in 'iu'):
+        # Python integers avoid wraparound and loss of precision at large values.
+        return int(np.argmin(np.abs(arr.astype(object) - int(x))))
     return int(np.argmin(np.abs(arr - x)))
 
 
